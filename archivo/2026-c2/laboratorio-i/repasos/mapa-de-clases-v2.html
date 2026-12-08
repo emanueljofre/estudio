@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Mapa de clases v2, TP integrador (Sistema de entradas)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --surface:#f7f5f1; --surface2:#efede8; --line:#c8c5be; --line-soft:#e4e1da;
+  --ink:#1c1b18; --ink-soft:#3c3a35; --meta:#6c685f; --neutral:#454c55;
+  --ui:#295d86; --ui-t:#eaf0f5; --sv:#8a6414; --sv-t:#f5efe3; --dao:#2a7553; --dao-t:#e8f2ed; --tr:#5b5f66; --tr-t:#eeeff1;
+  /* iconografía tipo IntelliJ (nueva UI) */
+  --ij-clase:#3574f0; --ij-clase-f:#edf3ff; --ij-int:#208a3c; --ij-int-f:#ebf7ee; --ij-enum:#8f5fd6; --ij-enum-f:#f3ecfd; --ij-throw:#d08a1c; --ij-throw-f:#fdf3e1;
+  --ij-exc:#db3b4b; --ij-exc-f:#ffebec; --ij-met:#c2307a; --ij-met-f:#fdedf5; --ij-campo:#c77d0a; --ij-campo-f:#fff4e0;
+  --poli:#6b45c9; --poli-f:#f1ecfc; --paso:#e2620c;
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+#vista{position:fixed;inset:0;overflow:hidden;cursor:grab;touch-action:none;background:
+  radial-gradient(circle,#e8e5df 1px,transparent 1.2px) 0 0/24px 24px, var(--bg)}
+#vista.arrastrando{cursor:grabbing}
+#mundo{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#lineas{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#rotulos{position:absolute;left:0;top:0;pointer-events:none}
+
+/* ---------- barra de herramientas (fuera del lienzo) ---------- */
+.barra{position:fixed;z-index:10;display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.08);backdrop-filter:blur(6px)}
+#barra-zoom{right:14px;bottom:14px}
+#barra-ir{left:14px;bottom:14px;flex-wrap:wrap;max-width:calc(100vw - 360px)}
+.barra button{font:500 12.5px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line-soft);border-radius:7px;padding:6px 10px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
+.barra button:hover{border-color:var(--ui)}
+.barra button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.barra kbd{font:500 10.5px var(--mono);color:var(--meta);border:1px solid var(--line-soft);border-radius:4px;padding:0 4px;background:#fff}
+.barra button.on kbd{color:#fff;background:transparent;border-color:#666}
+#zoom-val{font:500 12px var(--mono);color:var(--meta);min-width:44px;text-align:center}
+
+/* ---------- bandas ---------- */
+.banda{position:absolute;border-radius:18px;background:rgba(247,245,241,.55);border:1.5px solid var(--line-soft)}
+.banda::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;border-radius:18px 18px 0 0;background:var(--c)}
+.banda .bt{position:absolute;left:36px;top:30px;display:flex;align-items:center;gap:16px;color:var(--c)}
+.banda .bt svg{width:44px;height:44px}
+.banda .bt h2{font:700 46px var(--sans);letter-spacing:-.01em}
+.banda .bt .bs{font:500 19px var(--sans);color:var(--meta);margin-left:6px}
+.banda .bt .bn{font:600 15px var(--mono);color:var(--c);background:#fff;border:1.5px solid var(--c);border-radius:20px;padding:3px 12px;margin-left:8px}
+.b-ui{--c:var(--ui)} .b-sv{--c:var(--sv)} .b-dao{--c:var(--dao)} .b-tr{--c:var(--tr)}
+.subz{position:absolute;font:600 13px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--meta);border-top:1.5px dashed var(--line);padding-top:8px}
+.subz span{font:400 13px var(--sans);letter-spacing:0;text-transform:none;margin-left:8px}
+.puente{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 13px var(--sans);color:var(--meta);text-align:center;line-height:1.3}
+.puente svg{width:84px;height:30px}
+
+/* ---------- cajas ---------- */
+.c{position:absolute;background:#fff;border:1.5px solid var(--cc);border-radius:7px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px -10px rgba(0,0,0,.18);transition:opacity .2s}
+.capa-ui{--cc:var(--ui);--ct:var(--ui-t)} .capa-sv{--cc:var(--sv);--ct:var(--sv-t)} .capa-dao{--cc:var(--dao);--ct:var(--dao-t)} .capa-tr{--cc:var(--tr);--ct:var(--tr-t)}
+.c{border-width:1.5px;--fondo:#fff;--fondo-cab:color-mix(in srgb,var(--cc) 5%,#fff);background:var(--fondo)}
+.c .cab{background:var(--fondo-cab)}
+.c.catedra{--fondo:color-mix(in srgb,var(--cc) 5%,#fff);--fondo-cab:color-mix(in srgb,var(--cc) 20%,#fff)}
+.c.t-externa{--fondo:#fff;--fondo-cab:#fff}
+.c.t-excepcion{--cc:var(--neutral);--ct:#f3f1ef}
+.c.t-externa{--cc:#a9a59c;--ct:#fff;border-style:dashed;border-width:1.2px;box-shadow:none}
+.c.pila{--p1:color-mix(in srgb,var(--cc) 12%,#fff);--p2:color-mix(in srgb,var(--cc) 20%,#fff);
+  box-shadow:18px 18px 0 -1.5px var(--p1),18px 18px 0 0 var(--cc),36px 36px 0 -1.5px var(--p2),36px 36px 0 0 var(--cc),40px 46px 30px -10px rgba(0,0,0,.30)}
+.c.pila.catedra{--p1:color-mix(in srgb,var(--cc) 26%,#fff);--p2:color-mix(in srgb,var(--cc) 36%,#fff)}
+.cab{background:var(--ct);border-radius:5px 5px 0 0;padding:10px 12px 9px;border-bottom:1px solid var(--line-soft)}
+.t-interfaz .cab{border-radius:12px 12px 0 0}
+.cab1{display:flex;align-items:center;gap:7px;min-height:18px}
+.cab1 .ico{width:18px;height:18px;flex:none}
+.est{font:600 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--meta);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.est i{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500;font-family:var(--mono);font-size:11px}
+.chip{font:600 10.5px var(--sans);color:var(--meta);background:#fff;border:1px solid var(--line);border-radius:9px;padding:1px 7px 1px 5px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.chip svg{width:12px;height:12px}
+.chip.niv{font-family:var(--mono);padding:1px 6px}
+.chip.cnt{color:var(--cc);border-color:var(--cc)}
+.nom{font:600 17px var(--mono);color:var(--ink);margin-top:6px;word-break:break-word;line-height:1.25}
+.t-abstracta .nom{font-style:italic}
+.t-externa .nom{font-weight:500;color:var(--meta);font-size:14px}
+.prop{font:400 13px/1.45 var(--sans);color:var(--ink-soft);margin-top:5px}
+.sec{padding:7px 12px 8px;border-bottom:1px solid var(--line-soft)}
+.sec:last-child{border-bottom:none}
+.sec-t{font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--meta);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.s-fijo{background:none}
+.sec-mini{flex-basis:100%;font:600 9.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--meta);margin-bottom:3px}
+.m{display:grid;grid-template-columns:16px 1fr auto;column-gap:7px;align-items:start;padding:3px 0}
+.m .mi{width:16px;height:16px;margin-top:1px}
+.m .mn{font:500 13px/1.35 var(--mono);color:var(--ink);word-break:break-word}
+.m .mn .pr{font:500 9.5px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--meta);border:1px solid var(--line-soft);border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:1px}
+.m .mn .sp{font:500 10px var(--mono);color:var(--meta);margin-left:5px}
+.m.abs .mn{font-style:italic;font-weight:400;color:var(--ink-soft)}
+.m.abs .mn code{border:1px dashed #b8b3a8;border-radius:4px;padding:0 5px;font:inherit}
+.m .md{grid-column:2/4;font:400 12px/1.4 var(--sans);color:var(--meta);margin-top:1px}
+.m .md code{font:500 11.5px var(--mono);color:var(--ink-soft)}
+.m .gt{display:flex;gap:4px;align-items:center}
+.m .gt svg{width:22px;height:16px}
+.bp{font:600 11px var(--mono);color:var(--poli);border:1.6px solid var(--poli);background:var(--poli-f);border-radius:50%;width:20px;height:20px;display:inline-grid;place-items:center;cursor:pointer;pointer-events:auto}
+.bp.vivo{background:var(--poli);color:#fff}
+.ba{--ad:#0d8a8c;width:20px;height:20px;display:inline-grid;place-items:center;border-radius:5px;color:var(--ad);background:color-mix(in srgb,var(--ad) 10%,#fff);border:1.4px solid color-mix(in srgb,var(--ad) 55%,#fff);cursor:pointer;pointer-events:auto;flex:none}
+.ba svg{width:13px;height:13px}
+.ba.vivo{background:var(--ad);color:#fff;border-color:var(--ad)}
+.m.ad-vivo,.cab.ad-vivo{background:color-mix(in srgb,#0d8a8c 10%,#fff)}
+.m.ad-vivo{border-radius:5px;box-shadow:-6px 0 0 color-mix(in srgb,#0d8a8c 10%,#fff),6px 0 0 color-mix(in srgb,#0d8a8c 10%,#fff)}
+.nota{margin:8px 12px 10px;padding:7px 10px;background:var(--surface);border-left:3px solid var(--cc);border-radius:0 6px 6px 0;font:400 12.5px/1.5 var(--sans);color:var(--ink-soft)}
+.nota b{font-weight:600;color:var(--ink)}
+.nota code,.prop code{font:500 11.5px var(--mono)}
+.usa{display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px 10px}
+.usa span{font:500 11px var(--mono);color:var(--ink-soft);background:var(--surface);border:1px solid var(--line-soft);border-radius:5px;padding:2px 6px}
+.usa span::before{content:"→ ";color:var(--meta)}
+.lejos-n{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:14px;background:color-mix(in srgb,var(--ct) 82%,#fff);border-radius:inherit;font:600 var(--fl,30px)/1.15 var(--mono);color:var(--ink);word-break:break-word;flex-direction:column;gap:12px}
+.lejos-n svg{width:30px;height:30px;flex:none}
+.lejos-n{flex-direction:row!important;gap:10px!important;text-align:left!important;justify-content:center}
+body[data-nivel="lejos"] .c{min-height:72px}
+.lejos-n{padding:6px 10px!important}
+.t-abstracta .lejos-n{font-style:italic}
+body[data-nivel="lejos"] .lejos-n{display:flex}
+body[data-nivel="lejos"] .rot{opacity:0}
+body[data-nivel="lejos"] #trazos .rel{stroke-width:4}
+
+.c.ancha .cuerpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}
+.c.ancha .cuerpo>.sec{border-bottom:none;border-right:1px solid var(--line-soft)}
+.c.ancha .cuerpo>.nota{align-self:center}
+.b-exc{--c:var(--ij-exc)}
+.carril{background:color-mix(in srgb,var(--ij-exc) 3%,rgba(247,245,241,.55))}
+.carril .bt{right:36px;flex-wrap:wrap;row-gap:6px}
+.carril .bt .bs{flex-basis:100%;margin-left:60px}
+.puente{width:2400px;flex-direction:row!important;align-items:center!important;gap:18px!important;text-align:left!important;font:500 20px/1.4 var(--sans)!important;color:var(--ink-soft)!important}
+.puente code{font:500 18px var(--mono)}
+
+/* ---------- v2: caja compacta ---------- */
+.cab{padding:10px 12px 9px}
+.cab1{gap:8px;align-items:center}
+.cab1 .nom{flex:1;margin-top:0;font-size:15px;word-break:normal;overflow-wrap:break-word}
+.cab1{flex-wrap:wrap}
+.ext{margin-left:auto}
+.cnt{font:600 13px var(--mono);color:var(--cc)}
+.ext{font:500 11px var(--mono);color:var(--meta);white-space:nowrap;margin-left:6px}
+.rol{font:600 10.5px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--cc);margin-top:5px}
+.prop{font:400 13px/1.45 var(--sans);color:var(--ink-soft);margin-top:6px}
+.cab:only-child{border-bottom:none}
+.sec{padding:7px 12px;border-bottom:1px dashed var(--line-soft)}
+.m{display:flex;align-items:center;gap:6px;padding:2px 0}
+.m .mn{font:500 13px/1.4 var(--mono);color:var(--ink);flex:1}
+.m .sp{font:500 10.5px var(--mono);color:var(--meta);margin-left:7px}
+.m.abs .mn code,.mh code{font:italic 400 13px var(--mono);color:var(--ink-soft);border:1px dashed #b8b3a8;border-radius:4px;padding:0 5px}
+.s-hueco{}
+.mh{display:inline-flex;align-items:center;gap:4px}
+.s-comp,.s-miembros{font:400 12.5px/1.65 var(--mono);color:var(--ink-soft)}
+.s-miembros{color:var(--meta)}
+.mc{white-space:normal}
+.bp{width:18px;height:18px;font-size:10.5px}
+.mc.poli-vivo,.mh.poli-vivo{background:var(--poli-f);border-radius:4px;box-shadow:0 0 0 2px var(--poli-f)}
+/* vista lejana: puntas grandes y tipo de caja bien marcado (sin cambiar la geometría) */
+body[data-nivel="lejos"] #trazos .rel-hereda,body[data-nivel="lejos"] #trazos .rel-implementa{marker-end:url(#m-tri-g)}
+body[data-nivel="lejos"] #trazos .rel-tiene{marker-start:url(#m-rombo-g)}
+body[data-nivel="lejos"] #trazos .rel-agrega{marker-start:url(#m-rombo-h-g)}
+body[data-nivel="lejos"] #trazos .rel-crea,body[data-nivel="lejos"] #trazos .rel-usa,body[data-nivel="lejos"] #trazos .rel-dominio{marker-end:url(#m-v-g)}
+body[data-nivel="lejos"] #trazos .rel-llama{stroke:#c2307a;marker-end:url(#m-v-ll-g)}
+body[data-nivel="lejos"] #trazos .rel-traduce{marker-end:url(#m-v-r-g)}
+body[data-nivel="lejos"] #trazos .rel-implementa,body[data-nivel="lejos"] #trazos .rel-traduce{stroke-dasharray:16 10}
+body[data-nivel="lejos"] #trazos .rel-crea{stroke-dasharray:10 9}
+body[data-nivel="lejos"] #trazos .rel-usa{stroke-dasharray:3 10}
+body[data-nivel="lejos"] #trazos .rel{stroke:#55524b}
+body[data-nivel="lejos"] .lejos-n{background:var(--fondo-cab);box-shadow:inset 0 0 0 1px var(--cc)}
+body[data-nivel="lejos"] .t-externa .lejos-n{box-shadow:none;outline:3px dashed #a9a59c;outline-offset:-4px}
+/* pantalla completa: solo el mapa; se sale con Esc */
+html:fullscreen .barra{display:none!important}
+html:-webkit-full-screen .barra{display:none!important}
+.decis{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.decis h3{flex-basis:100%;font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--meta)}
+.decis span{font:500 15px var(--sans);color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.decis span:hover{border-color:var(--ui)}
+.decis b{font:700 14px var(--mono);color:#fff;background:var(--ink);border-radius:50%;display:inline-grid;place-items:center;width:22px;height:22px;margin-right:4px}
+.decis code{font:500 13.5px var(--mono);color:var(--ink)}
+/* foco */
+body.foco .c:not(.enfoco),body.foco .subz{opacity:.18}
+body.foco #trazos .rel:not(.enfoco){opacity:.12}
+body.foco .rot:not(.enfoco){opacity:.1}
+.c.enfoco{box-shadow:0 0 0 4px color-mix(in srgb,var(--cc) 25%,transparent),0 10px 28px -10px rgba(0,0,0,.3)}
+.m.poli-vivo{background:var(--poli-f);border-radius:5px;box-shadow:-6px 0 0 var(--poli-f),6px 0 0 var(--poli-f)}
+
+/* relaciones */
+.rel{fill:none;stroke:#4a4842;stroke-width:1.6;stroke-linejoin:round;transition:opacity .2s}
+.rel-implementa{stroke-dasharray:7 5}
+.rel-tiene,.rel-agrega{stroke:#6c685f;stroke-width:1.4}
+.rel-crea{stroke:#6c685f;stroke-width:1.4;stroke-dasharray:4 4}
+.rel-usa{stroke:#8f8b82;stroke-width:1.4;stroke-dasharray:1.5 4;stroke-linecap:round}
+.rel-traduce{stroke:var(--ij-exc);stroke-width:1.6;stroke-dasharray:6 4}
+.rel-dominio{stroke:#6c685f;stroke-width:1.4}
+.rel-llama{stroke:#c2307a;stroke-width:1.5;opacity:.85}
+.rot-llama{color:#c2307a;border-color:#f1c6da}
+#trazos .demanda,#rotulos .demanda{display:none}
+body.foco #trazos .demanda.enfoco,body.foco #rotulos .demanda.enfoco{display:inline}
+html:fullscreen .rel-llama:not(.enfoco),html:fullscreen .rot-llama:not(.enfoco){display:none!important}
+html:-webkit-full-screen .rel-llama:not(.enfoco),html:-webkit-full-screen .rot-llama:not(.enfoco){display:none!important}
+.rot{position:absolute;transform:translate(-50%,-50%);font:500 13px var(--sans);color:var(--ink-soft);background:#fff;border:1px solid var(--line-soft);border-radius:6px;padding:2px 7px;white-space:nowrap;transition:opacity .2s}
+.rot code{font:500 11.5px var(--mono);color:var(--ink-soft)}
+.rot-traduce code,.rot-llama code{color:inherit}
+.rot-traduce{color:var(--ij-exc);border-color:#f3c4c8}
+.rot-crea::before{content:"«crea» ";color:var(--ink-soft)}
+
+/* encabezado y leyenda dentro del lienzo */
+.zona-cab{position:absolute}
+.titulo h1{font:700 64px var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.titulo .tesis{font:400 26px/1.45 var(--sans);color:var(--ink-soft);margin-top:14px;max-width:1500px}
+.titulo .tesis b{font-weight:600;color:var(--ink)}
+.titulo .cifras{display:flex;gap:14px;margin-top:22px;flex-wrap:wrap}
+.titulo .cifras span{font:500 16px var(--sans);color:var(--meta);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.titulo .cifras b{font:600 18px var(--mono);color:var(--ink);margin-right:6px}
+.leyenda{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:22px 26px;display:grid;grid-template-columns:repeat(4,auto);gap:10px 44px}
+.leyenda h3{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--meta);margin-bottom:8px}
+.leyenda .li{display:flex;align-items:center;gap:9px;font:400 14px/1.35 var(--sans);color:var(--ink-soft);padding:3px 0}
+.leyenda .li svg{flex:none}
+.leyenda .li code{font:500 13px var(--mono);color:var(--ink)}
+.leyenda .li .cajita{width:30px;height:20px;border:1.5px solid var(--ui);border-radius:4px;flex:none}
+.poli-tabla{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:20px 24px}
+.poli-tabla h3{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--poli);margin-bottom:10px}
+.poli-tabla table{border-collapse:collapse;font:400 14px/1.4 var(--sans);color:var(--ink-soft)}
+.poli-tabla th{font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--meta);text-align:left;padding:0 18px 6px 0}
+.poli-tabla td{padding:5px 18px 5px 0;border-top:1px solid var(--line-soft);vertical-align:top}
+.poli-tabla td code{font:500 13px var(--mono);color:var(--ink)}
+.poli-tabla tr{cursor:pointer}
+.poli-tabla tr:hover td{background:var(--poli-f)}
+</style>
+</head>
+<body data-nivel="medio">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="m-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#4a4842" stroke-width="1.4" stroke-linejoin="round"/></marker>
+    <marker id="m-v" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2,1.5 L11,6 L2,10.5" fill="none" stroke="#6c685f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="m-v-r" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2,1.5 L11,6 L2,10.5" fill="none" stroke="#db3b4b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="m-rombo" viewBox="0 0 16 10" refX="15" refY="5" markerWidth="24" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,5 L8,1 L15,5 L8,9 z" fill="#6c685f"/></marker>
+    <marker id="m-rombo-h" viewBox="0 0 16 10" refX="15" refY="5" markerWidth="24" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1.5,5 L8,1.5 L14.5,5 L8,8.5 z" fill="#fff" stroke="#6c685f" stroke-width="1.3" stroke-linejoin="round"/></marker>
+    <marker id="m-rombo-h-g" viewBox="0 0 16 10" refX="15" refY="5" markerWidth="38" markerHeight="24" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1.5,5 L8,1.5 L14.5,5 L8,8.5 z" fill="#fff" stroke="#6c685f" stroke-width="1.3" stroke-linejoin="round"/></marker>
+    <marker id="m-tri-g" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="32" markerHeight="32" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L13,7 L1,13 z" fill="#fff" stroke="#4a4842" stroke-width="1.6" stroke-linejoin="round"/></marker>
+    <marker id="m-v-g" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="26" markerHeight="26" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2,1.5 L11,6 L2,10.5" fill="none" stroke="#6c685f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="m-v-r-g" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="26" markerHeight="26" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2,1.5 L11,6 L2,10.5" fill="none" stroke="#db3b4b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="m-rombo-g" viewBox="0 0 16 10" refX="15" refY="5" markerWidth="38" markerHeight="24" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,5 L8,1 L15,5 L8,9 z" fill="#6c685f"/></marker>
+    <marker id="m-v-ll" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2,1.5 L11,6 L2,10.5" fill="none" stroke="#c2307a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="m-v-ll-g" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="26" markerHeight="26" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2,1.5 L11,6 L2,10.5" fill="none" stroke="#c2307a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+</svg>
+
+<div id="vista">
+  <div id="mundo">
+    <svg id="lineas"><g id="trazos"></g></svg>
+    <div id="rotulos"></div>
+  </div>
+</div>
+
+<div class="barra" id="barra-ir">
+  <button data-ir="z-todo" data-tecla="0">Todo <kbd>0</kbd></button>
+  <button data-ir="b-ui" data-tecla="2">ui <kbd>2</kbd></button>
+  <button data-ir="b-sv" data-tecla="3">service <kbd>3</kbd></button>
+  <button data-ir="b-dao" data-tecla="4">dao <kbd>4</kbd></button>
+  <button data-ir="b-exc" data-tecla="5">Excepciones <kbd>5</kbd></button>
+  <button data-ir="b-ent" data-tecla="6">Entidades <kbd>6</kbd></button>
+</div>
+<div class="barra" id="barra-zoom">
+  <button id="b-menos" title="Alejar">−</button><span id="zoom-val">100%</span><button id="b-mas" title="Acercar">+</button>
+  <button id="b-pc">Pantalla completa <kbd>F</kbd></button>
+</div>
+
+<script>
+// =====================================================================
+//  ÍCONOS (inspirados en IntelliJ IDEA, dibujados a mano)
+// =====================================================================
+const IJ = {
+  circ(letra, c, f, dash) {
+    return `<svg viewBox="0 0 16 16" class="ico"><circle cx="8" cy="8" r="6.6" fill="var(${f})" stroke="var(${c})" stroke-width="1.4" ${dash ? 'stroke-dasharray="2.4 1.6"' : ''}/><text x="8" y="11.2" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="9" fill="var(${c})">${letra}</text></svg>`;
+  },
+  clase() { return this.circ('C', '--ij-clase', '--ij-clase-f'); },
+  abstracta() { return this.circ('C', '--ij-clase', '--ij-clase-f', true); },
+  interfaz() { return this.circ('I', '--ij-int', '--ij-int-f'); },
+  enum() { return this.circ('E', '--ij-enum', '--ij-enum-f'); },
+  excepcion() {
+    return `<svg viewBox="0 0 16 16" class="ico"><circle cx="8" cy="8" r="6.6" fill="var(--ij-throw-f)" stroke="var(--ij-throw)" stroke-width="1.4"/><path d="M8.9 3.6 L5.6 8.7 L7.9 8.7 L7.1 12.4 L10.4 7.3 L8.1 7.3 Z" fill="none" stroke="var(--ij-throw)" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  },
+  externa() { return `<svg viewBox="0 0 16 16" class="ico"><circle cx="8" cy="8" r="6.6" fill="#fff" stroke="#a9a59c" stroke-width="1.3" stroke-dasharray="2 1.6"/><text x="8" y="11.2" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="9" fill="#8f8b82">C</text></svg>`; },
+  metodo(abs) { return this.circ('m', '--ij-met', '--ij-met-f', abs).replace('class="ico"', 'class="mi"'); },
+  campo() { return this.circ('f', '--ij-campo', '--ij-campo-f').replace('class="ico"', 'class="mi"'); },
+  miembro() { return this.circ('C', '--ij-clase', '--ij-clase-f').replace('class="ico"', 'class="mi"'); },
+  // marcadores de margen: letra en círculo y flecha (I = implementa, O = sobrescribe)
+  gutter(letra, dir) {
+    const c = letra === 'I' ? 'var(--ij-int)' : 'var(--ij-clase)';
+    const f = letra === 'I' ? 'var(--ij-int-f)' : 'var(--ij-clase-f)';
+    const flecha = dir === 'up' ? 'M18 12.5 V4 M15.2 6.8 L18 4 L20.8 6.8' : 'M18 3.5 V12 M15.2 9.2 L18 12 L20.8 9.2';
+    return `<svg viewBox="0 0 22 16"><circle cx="7" cy="8" r="6.2" fill="${f}" stroke="${c}" stroke-width="1.3"/><text x="7" y="11.1" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="8.5" fill="${c}">${letra}</text><path d="${flecha}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  },
+  birrete: `<svg viewBox="0 0 12 12"><path d="M1 5 L6 2.5 L11 5 L6 7.5 Z M3.25 6.25 V8.75 C4.5 10 7.5 10 8.75 8.75 V6.25" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  banda: {
+    ui: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="15" rx="2"/><path d="M2.5 8.5 H21.5"/><circle cx="5.5" cy="6.3" r=".5"/><circle cx="7.7" cy="6.3" r=".5"/><path d="M6 12.5 H13 M6 15.5 H11"/></svg>`,
+    sv: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8 V5.6 M12 18.4 V21.2 M2.8 12 H5.6 M18.4 12 H21.2 M5.5 5.5 L7.5 7.5 M16.5 16.5 L18.5 18.5 M5.5 18.5 L7.5 16.5 M16.5 7.5 L18.5 5.5"/></svg>`,
+    dao: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5 V18.5 C4.5 20 7.9 21.3 12 21.3 S19.5 20 19.5 18.5 V5.5 M4.5 12 C4.5 13.5 7.9 14.8 12 14.8 S19.5 13.5 19.5 12"/></svg>`,
+    exc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 L21.5 20 H2.5 Z"/><path d="M12 9.5 V14"/><path d="M12 17 V17.1"/></svg>`,
+    ent: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8 8 H16 M8 12 H16 M8 16 H12.5"/></svg>`,
+  },
+};
+
+// =====================================================================
+//  DATOS: clases, secciones y métodos (verificados contra src/)
+// =====================================================================
+// tipo: clase | abstracta | interfaz | enum | excepcion | externa
+// secs: fijo | hueco | gancho | suma | completa | redefine | recibe | campos | valores | miembros | nace
+// item: {m, d, p (n° de polimorfismo), abs, priv, sup}
+const X = { // columnas (coordenadas del lienzo)
+  nav: 130, lis: 520, lisV: 900, mod: 1270, form: 1640, formV: 2020, piez: 2400,
+  sv: 2900, svV: 3270, ifz: 3790, imp: 4210, db: 4640,
+};
+const W = { base: 340, conc: 320, chica: 280 };
+const CLASES = [
+  // ---------------- ui: navegación ----------------
+  { id: 'Main', nom: 'Main', tipo: 'clase', capa: 'ui', x: X.nav, w: W.chica, y: 'banda', niv: '',
+    prop: 'Punto de entrada.',
+    secs: [{ k: 'fijo', items: [{ m: 'main(String[])', d: '<code>new PanelManager()</code>, <code>armar()</code>, <code>mostrarLogin()</code>, <code>mostrarFrame()</code>' }] }] },
+  { id: 'PanelManager', nom: 'PanelManager', tipo: 'clase', capa: 'ui', x: X.nav, w: W.base, after: ['Main'], fila: 'ui1', catedra: true,
+    est: 'Navegación',
+    prop: 'Tiene todas las pantallas y decide cuál se muestra. Cada pantalla le pide navegar a él, nunca a otra pantalla.',
+    secs: [
+      { k: 'campos', items: [{ m: 'frame: JFrame' }, { m: '12 pantallas', d: '5 <code>PantallaListado&lt;?&gt;</code>, 4 <code>PantallaFormularioAbm&lt;?&gt;</code>, 1 <code>PantallaFormulario&lt;Venta&gt;</code>, login, reporte' }, { m: 'usuarioActual: Usuario', d: 'la sesión; la lee <code>FormularioVenta</code>' }] },
+      { k: 'fijo', items: [
+        { m: 'armar()', d: 'crea y arma las 12 pantallas una sola vez' },
+        { m: 'mostrar(JPanel)', priv: true, d: 'el único lugar que cambia el contenido del frame' },
+        { m: 'mostrarListado / mostrarAlta / mostrarEdicion', priv: true, d: 'reciben la base: <code>cargar()</code>, <code>prepararAlta()</code>, <code>prepararEdicion(id)</code>', p: [2, 6] },
+        { m: 'iniciarSesion(Usuario)', d: 'variable <code>BarraMenu</code>: crea Admin o Vendedor según el rol', p: 1 },
+        { m: 'mostrarListadoRecintos() y 15 más', d: 'una línea cada uno, públicos para las pantallas' },
+      ] },
+    ],
+    nota: 'Un <code>mostrar...()</code> público por destino (16): crecen con cada entidad nueva.' },
+  { id: 'BarraMenu', nom: 'BarraMenu', tipo: 'abstracta', capa: 'ui', x: X.nav, w: W.base, after: ['PanelManager'], niv: 'N1', ext: 'JMenuBar',
+    secs: [
+      { k: 'fijo', items: [{ m: 'armar()', d: 'llama a <code>agregarMenus()</code> y suma el menú Sesión, Cerrar sesión', p: 1 }] },
+      { k: 'hueco', items: [{ m: 'agregarMenus()', p: 1 }] },
+      { k: 'campos', items: [{ m: 'panelManager', d: 'para pedirle a PanelManager que navegue' }] },
+    ] },
+  { id: 'BarraMenus', nom: 'BarraMenuAdmin', tipo: 'clase', capa: 'ui', x: X.nav, w: W.base,
+    secs: [{ k: 'completa', items: [{ m: 'agregarMenus()', d: 'Catálogo, Usuarios, Reportes', p: 1 }] }] },
+  { id: 'BarraMenuVendedor', nom: 'BarraMenuVendedor', tipo: 'clase', capa: 'ui', x: X.nav, w: W.base,
+    secs: [{ k: 'completa', items: [{ m: 'agregarMenus()', d: 'Ventas', p: 1 }] }] },
+  { id: 'PantallaLogin', nom: 'PantallaLogin', tipo: 'clase', capa: 'ui', x: X.nav, w: W.base, after: ['BarraMenus'], ext: 'JPanel', gap: 90,
+    secs: [{ k: 'fijo', items: [{ m: 'armar()', d: 'Ingresar: <code>usuarioService.autenticar()</code> y <code>panelManager.iniciarSesion()</code>' }, { m: 'limpiar()' }] }],
+    usa: ['UsuarioService', 'Titulo'] },
+  { id: 'PantallaReporte', nom: 'PantallaReporte', tipo: 'clase', capa: 'ui', x: X.nav, w: W.base, after: ['PantallaLogin'], ext: 'JPanel',
+    prop: 'No es un listado: dos tablas con fechas desde y hasta.',
+    secs: [{ k: 'fijo', items: [{ m: 'armar()' }, { m: 'generar()', priv: true, d: '<code>setContenido()</code> en los dos modelos de reporte' }, { m: 'limpiar()' }] }],
+    usa: ['ReporteService', '2 ModeloTabla de reporte', 'Titulo'] },
+
+  // ---------------- ui: listados ----------------
+  { id: 'PantallaListado', nom: 'PantallaListado<T>', tipo: 'abstracta', capa: 'ui', x: X.lis, w: W.base, fila: 'ui1', after: ['Main'], niv: 'N1', ext: 'JPanel',
+    prop: 'Toda pantalla de listado: título, tabla y botón Nuevo, escritos una vez.',
+    secs: [
+      { k: 'fijo', items: [
+        { m: 'armar()', d: 'título, <code>crearModelo()</code>, JTable, botón Nuevo que llama a <code>irAlta()</code>', p: 2 },
+        { m: 'cargar()', d: '<code>modelo.setContenido(listar())</code>; si falla, cartel', p: 2 },
+        { m: 'obtenerSeleccionadoOAvisar()', d: 'avisa "Seleccioná una fila" si no hay' },
+        { m: 'agregarBoton(JButton)', d: 'la puerta para que un nivel abajo sume botones' },
+      ] },
+      { k: 'hueco', items: [{ m: 'crearModelo()', p: 2 }, { m: 'listar()', p: 2 }, { m: 'irAlta()' }] },
+      { k: 'campos', items: [{ m: 'panelManager', d: 'protegido, lo usan las hijas para navegar' }, { m: 'modelo: ModeloTabla<T>' }] },
+    ] },
+  { id: 'PantallaListadoAbm', nom: 'PantallaListadoAbm<T>', tipo: 'abstracta', capa: 'ui', x: X.lis, w: W.base, after: ['PantallaListado'], niv: 'N2',
+    prop: 'El listado que además edita y borra.',
+    secs: [
+      { k: 'redefine', items: [{ m: 'armar()', sup: true, d: '<code>super.armar()</code> y suma Editar y Borrar con <code>agregarBoton()</code>', p: 9 }] },
+      { k: 'suma', items: [
+        { m: 'borrar(T)', abs: true, p: 9 }, { m: 'describir(T)', abs: true, d: 'el texto de "¿Borrar ...?"', p: 9 }, { m: 'irEdicion(T)', abs: true, p: 9 },
+      ] },
+    ],
+    nota: 'Borrar: <code>obtenerSeleccionadoOAvisar()</code>, confirmación con <code>describir()</code>, <code>borrar()</code>, <code>cargar()</code>. El <code>catch</code> muestra el error.' },
+  { id: 'ListadoVentas', nom: 'ListadoVentas', tipo: 'clase', capa: 'ui', x: X.lisV, w: W.chica, after: ['PantallaListado'], fila: 'ui2', niv: 'N2',
+    prop: 'Una venta no se edita ni se borra: cuelga del primer nivel.',
+    secs: [{ k: 'completa', items: [{ m: 'crearModelo()', p: 2 }, { m: 'listar()', p: 2 }, { m: 'irAlta()' }] }],
+    usa: ['VentaService', 'VentaTableModel'],
+    nota: '<b>No hereda lo que no hace.</b>' },
+  { id: 'ListadosAbm', nom: 'Listado[Entidad]', tipo: 'clase', capa: 'ui', x: X.lis, w: W.base, after: ['PantallaListadoAbm'], pila: true, cnt: '×4', niv: 'N3',
+    secs: [
+      { k: 'miembros', items: [{ m: 'ListadoRecintos' }, { m: 'ListadoEspectaculos' }, { m: 'ListadoUbicaciones' }, { m: 'ListadoUsuarios' }] },
+      { k: 'completa', items: [
+        { m: 'crearModelo()', d: '<code>new RecintoTableModel()</code>', p: 2 },
+        { m: 'listar()', d: '<code>recintoService.listar()</code>', p: 2 },
+        { m: 'irAlta()', d: '<code>panelManager.mostrarAltaRecinto()</code>' },
+        { m: 'borrar(T)', d: '<code>recintoService.borrar(id)</code>', p: 9 },
+        { m: 'describir(T)', p: 9 }, { m: 'irEdicion(T)', d: '<code>panelManager.mostrarEdicionRecinto(id)</code>', p: 9 },
+      ] },
+    ],
+    usa: ['su XxxService (atributo, new)'],
+    nota: 'Seis métodos de una línea. Botones, tabla, confirmación y manejo de errores vienen de arriba.' },
+
+  // ---------------- ui: modelos ----------------
+  { id: 'ModeloTabla', nom: 'ModeloTabla<T>', tipo: 'abstracta', capa: 'ui', x: X.mod, w: W.base, fila: 'ui1', after: ['Main'], niv: 'N1', ext: 'AbstractTableModel',
+    prop: 'El puente con la JTable de Swing: las columnas llegan por constructor.',
+    secs: [
+      { k: 'fijo', items: [
+        { m: 'getValueAt(fila, col)', d: 'lo pide Swing; llama a <code>obtenerValor()</code>', p: 3 },
+        { m: 'getRowCount() / getColumnCount() / getColumnName()' },
+        { m: 'setContenido(List<T>)', d: 'avisa a la tabla que cambió' },
+        { m: 'getObjetoEnFila(int)', d: 'el objeto de la fila elegida' },
+      ] },
+      { k: 'hueco', items: [{ m: 'obtenerValor(T, int)', p: 3 }] },
+    ] },
+  { id: 'Modelos', nom: '[Xxx]TableModel', tipo: 'clase', capa: 'ui', x: X.mod, w: W.base, after: ['ModeloTabla'], pila: true, cnt: '×7', niv: 'N2',
+    secs: [
+      { k: 'miembros', items: [
+        { m: 'RecintoTableModel' }, { m: 'EspectaculoTableModel' }, { m: 'UbicacionTableModel' }, { m: 'UsuarioTableModel' },
+        { m: 'VentaTableModel' },
+        { m: 'ReportePorEspectaculoTableModel', d: 'de <code>LineaReporte</code>' }, { m: 'ReportePorUbicacionTableModel', d: 'de <code>LineaReporte</code>' },
+      ] },
+      { k: 'completa', items: [{ m: 'obtenerValor(T, int)', d: 'un <code>switch</code> por columna', p: 3 }] },
+    ] },
+
+  // ---------------- ui: formularios ----------------
+  { id: 'PantallaFormulario', nom: 'PantallaFormulario<T>', tipo: 'abstracta', capa: 'ui', x: X.form, w: W.base, fila: 'ui1', after: ['Main'], niv: 'N1', ext: 'JPanel', catedra: true,
+    prop: 'Todo formulario de alta: título, campos, Aceptar y Cancelar, escritos una vez.',
+    secs: [
+      { k: 'fijo', items: [
+        { m: 'armar()', d: '<code>crearCampos()</code>, Aceptar (<code>guardar()</code>, mensaje, <code>volver()</code>; atrapa Validacion y Service), Cancelar (<code>volver()</code>)', p: 5 },
+        { m: 'guardar()', d: '<code>nuevoObjeto()</code>, <code>copiarCamposA()</code>, <code>crear()</code>', p: [4, 5] },
+        { m: 'prepararAlta()', d: 'título de alta, <code>limpiarCampos()</code>, <code>cargarCombosDesdeLaBase()</code>', p: 6 },
+        { m: 'setTitulo(String)' },
+      ] },
+      { k: 'hueco', items: [
+        { m: 'crearCampos()' }, { m: 'limpiarCampos()' }, { m: 'nuevoObjeto()', p: 4 }, { m: 'copiarCamposA(T)', d: 'lanza <code>ValidacionException</code>', p: [4, 10] }, { m: 'crear(T)', p: 4 }, { m: 'volver()' },
+      ] },
+      { k: 'gancho', items: [{ m: 'cargarCombosDesdeLaBase()', d: 'vacío; lo pisan los que cargan combos' }] },
+    ] },
+  { id: 'PantallaFormularioAbm', nom: 'PantallaFormularioAbm<T>', tipo: 'abstracta', capa: 'ui', x: X.form, w: W.base, after: ['PantallaFormulario'], niv: 'N2',
+    prop: 'El formulario que además edita: el mismo panel sirve para alta y edición.',
+    secs: [
+      { k: 'campos', items: [{ m: 'enEdicion: T', d: '<code>null</code> en alta' }, { m: 'tituloEdicion' }] },
+      { k: 'redefine', items: [
+        { m: 'guardar()', sup: true, d: 'si <code>enEdicion</code> es null, <code>super.guardar()</code>; si no, <code>copiarCamposA()</code> y <code>modificar()</code>', p: [5, 10] },
+        { m: 'prepararAlta()', sup: true, d: '<code>enEdicion = null</code> y super', p: 6 },
+      ] },
+      { k: 'suma', items: [
+        { m: 'prepararEdicion(int)', d: '<code>consultar()</code>, título de edición, <code>cargarCombosDesdeLaBase()</code>, <code>llenarCampos()</code>', p: 10 },
+        { m: 'llenarCampos(T)', abs: true, p: 10 }, { m: 'consultar(int)', abs: true, p: 10 }, { m: 'modificar(T)', abs: true, p: 10 },
+      ] },
+    ] },
+  { id: 'FormularioVenta', nom: 'FormularioVenta', tipo: 'clase', capa: 'ui', x: X.formV, w: W.chica, after: ['PantallaFormulario'], fila: 'ui2', niv: 'N2',
+    prop: 'Solo alta: cuelga del primer nivel.',
+    secs: [
+      { k: 'completa', items: [
+        { m: 'crearCampos()' }, { m: 'limpiarCampos()' }, { m: 'nuevoObjeto()', p: 4 },
+        { m: 'copiarCamposA(Venta)', d: 'toma <code>panelManager.getUsuarioActual()</code>', p: 4 },
+        { m: 'crear(Venta)', d: '<code>ventaService.vender(v)</code>', p: 4 }, { m: 'volver()' },
+      ] },
+      { k: 'redefine', items: [{ m: 'cargarCombosDesdeLaBase()', d: 'carga los espectáculos' }] },
+      { k: 'suma', items: [{ m: 'cargarEspectaculos()', priv: true }, { m: 'cargarUbicacionesYLugar()', priv: true, d: 'las del recinto del espectáculo elegido' }, { m: 'mostrarPrecio()', priv: true, d: 'el de lista y el de ahora con <code>getPromocion().aplicarA()</code>, o "Sin promoción ahora"' }] },
+    ],
+    usa: ['VentaService', 'EspectaculoService', 'UbicacionService'],
+    nota: '<b>No hereda lo que no hace:</b> sin <code>consultar</code> ni <code>modificar</code>.' },
+  { id: 'FormulariosAbm', nom: 'Formulario[Entidad]', tipo: 'clase', capa: 'ui', x: X.form, w: W.base, after: ['PantallaFormularioAbm'], pila: true, cnt: '×4', niv: 'N3',
+    secs: [
+      { k: 'miembros', items: [
+        { m: 'FormularioRecinto', d: 'con <code>CampoFotoPanel</code>' },
+        { m: 'FormularioUbicacion', d: '<code>ComboRecinto</code> y <code>CampoFotoPanel</code>; pisa <code>cargarCombosDesdeLaBase()</code>' },
+        { m: 'FormularioEspectaculo', d: '<code>ComboRecinto</code>; pisa <code>cargarCombosDesdeLaBase()</code>; la promoción en <code>crearPromocionDesdeCampos()</code>' },
+        { m: 'FormularioUsuario', d: '<code>CamposPersonaPanel</code>' },
+      ] },
+      { k: 'completa', items: [
+        { m: 'crearCampos()' }, { m: 'limpiarCampos()' }, { m: 'nuevoObjeto()', p: 4 }, { m: 'copiarCamposA(T)', d: 'valida y lanza <code>ValidacionException</code>', p: [4, 10] },
+        { m: 'crear(T)', d: '<code>recintoService.crear()</code>', p: 4 }, { m: 'volver()', d: '<code>panelManager.mostrarListadoRecintos()</code>' },
+        { m: 'llenarCampos(T)', p: 10 }, { m: 'consultar(int)', p: 10 }, { m: 'modificar(T)', p: 10 },
+      ] },
+    ],
+    usa: ['su XxxService (atributo, new)'] },
+
+  // ---------------- ui: piezas ----------------
+  { id: 'Titulo', nom: 'Titulo', tipo: 'clase', capa: 'ui', x: X.piez, w: W.chica, fila: 'ui1', after: ['Main'], ext: 'JLabel', est: 'Componente',
+    prop: 'El encabezado de todas las pantallas: lo crean las dos bases, login y reporte.' },
+  { id: 'CamposPersonaPanel', nom: 'CamposPersonaPanel', tipo: 'clase', capa: 'ui', x: X.piez, w: W.chica, after: ['Titulo'], ext: 'JPanel', est: 'Componente',
+    secs: [{ k: 'fijo', items: [{ m: 'copiarCamposA(Persona)', d: 'valida el DNI, lanza <code>ValidacionException</code>' }, { m: 'llenarCamposCon(Persona)' }, { m: 'limpiarCampos()' }] }],
+    prop: 'Nombre, apellido y DNI: en usuario y en venta.' },
+  { id: 'CampoFotoPanel', adic: 'foto', nom: 'CampoFotoPanel', tipo: 'clase', capa: 'ui', x: X.piez, w: W.chica, after: ['CamposPersonaPanel'], ext: 'JPanel', est: 'Componente',
+    prop: 'Elegir una foto con vista previa: en recinto y en ubicación.',
+    secs: [{ k: 'fijo', items: [{ m: 'getRuta() / setRuta(String)' }, { m: 'limpiar()' }] }] },
+  { id: 'ComboRecinto', nom: 'ComboRecinto', tipo: 'clase', capa: 'ui', x: X.piez, w: W.chica, after: ['CampoFotoPanel'], ext: 'JComboBox<Recinto>', est: 'Componente',
+    prop: 'El selector de recinto: en ubicación y en espectáculo.',
+    secs: [{ k: 'fijo', items: [{ m: 'cargar()', d: 'pide la lista a <code>RecintoService</code>' }] }],
+    usa: ['RecintoService'] },
+
+  // ---------------- service ----------------
+  { id: 'ServiceBase', nom: 'ServiceBase', tipo: 'abstracta', capa: 'sv', x: X.sv, w: W.base, y: 'banda', niv: 'N1',
+    prop: 'Abstracta para que nadie la instancie: no tiene métodos abstractos.',
+    secs: [{ k: 'fijo', items: [{ m: 'traducirExcepcion(DaoException, String)', d: '<code>ConexionException</code> da el mensaje "no hay conexión"; cualquier otra, el mensaje recibido' }] }] },
+  { id: 'AbmService', nom: 'AbmService<T>', tipo: 'abstracta', capa: 'sv', x: X.sv, w: W.base, after: ['ServiceBase'], fila: 'abm', niv: 'N2',
+    prop: 'El ABM genérico, escrito una vez para las cuatro entidades.',
+    secs: [
+      { k: 'fijo', items: [
+        { m: 'crear / consultar / listar / modificar / borrar', d: 'cada uno: <code>dao.xxx()</code> dentro de un <code>try</code>; si falla, <code>traducirExcepcion()</code>', p: 7 },
+      ] },
+      { k: 'redefine', items: [{ m: 'traducirExcepcion(DaoException, String)', sup: true, d: 'NoEncontrado, Duplicado y EnUso dan su mensaje; el resto, <code>super.traducirExcepcion()</code>' }] },
+      { k: 'recibe', items: [{ m: 'dao: Dao<T>', d: 'la variable es la interfaz', p: 7 }, { m: 'singular, plural, duplicado, enUso', d: 'los textos de cada entidad' }] },
+    ],
+    nota: 'No tiene huecos: <b>la hija lo configura por constructor</b> con su DAO y sus cuatro textos.' },
+  { id: 'RecintoService', nom: 'RecintoService', tipo: 'clase', capa: 'sv', x: X.sv, w: W.conc, after: ['AbmService'], fila: 'f-recinto', niv: 'N3',
+    secs: [{ k: 'recibe', items: [{ m: 'RecintoService()', d: '<code>this(new RecintoDaoH2Impl())</code>' }, { m: 'RecintoService(RecintoDao dao)', d: '<code>super(dao, "el recinto", ...)</code>' }] }],
+    nota: 'Dos constructores, como <code>PacienteService</code>: uno crea el DAO H2 y el otro lo recibe. Todo el ABM es heredado.' },
+  { id: 'EspectaculoService', nom: 'EspectaculoService', tipo: 'clase', capa: 'sv', x: X.sv, w: W.conc, after: ['RecintoService'], fila: 'f-espect', niv: 'N3',
+    secs: [{ k: 'recibe', items: [{ m: 'EspectaculoService()', d: '<code>this(new EspectaculoDaoH2Impl())</code>' }, { m: 'EspectaculoService(EspectaculoDao dao)', d: '<code>super(dao, ...)</code>' }] }] },
+  { id: 'UbicacionService', nom: 'UbicacionService', tipo: 'clase', capa: 'sv', x: X.sv, w: W.conc, after: ['EspectaculoService'], fila: 'f-ubic', niv: 'N3',
+    secs: [
+      { k: 'suma', items: [{ m: 'listarPorRecinto(Recinto)', d: 'para el combo de la venta' }] },
+      { k: 'campos', items: [{ m: 'dao: UbicacionDao', d: 'el mismo objeto que el de arriba, con el tipo preciso' }] },
+    ] },
+  { id: 'UsuarioService', nom: 'UsuarioService', tipo: 'clase', capa: 'sv', x: X.sv, w: W.conc, after: ['UbicacionService'], fila: 'f-usuario', niv: 'N3',
+    secs: [
+      { k: 'suma', items: [{ m: 'autenticar(usuario, contraseña)', d: 'NoEncontrado o contraseña mal dan <code>LoginInvalidoException</code>' }, { m: 'validarQueQuedeOtroAdmin(id)', priv: true }] },
+      { k: 'redefine', items: [
+        { m: 'crear(Usuario)', sup: true, d: 'primero la <code>Persona</code>, después super' },
+        { m: 'modificar(Usuario)', sup: true, d: 'si deja de ser admin, chequea que quede otro; después modifica la <code>Persona</code>' },
+        { m: 'borrar(int)', sup: true, d: 'chequea admin, super, borra la <code>Persona</code>' },
+      ] },
+      { k: 'campos', items: [{ m: 'dao: UsuarioDao' }, { m: 'personaDao: PersonaDao' }] },
+    ] },
+  { id: 'VentaService', nom: 'VentaService', tipo: 'clase', capa: 'sv', x: X.svV, w: W.conc, fila: 'f-venta', after: ['ServiceBase'], niv: 'N2',
+    prop: 'No es un ABM: hereda de <code>ServiceBase</code>, no de <code>AbmService</code>.',
+    secs: [
+      { k: 'suma', items: [
+        { m: 'vender(Venta)', d: 'valida, cuenta vendidas, <code>SinCapacidadException</code> si está lleno, crea el comprador y la venta con <code>e.getPromocion().aplicarA(precio, hora)</code>', a: 'cap' },
+        { m: 'validar(Venta)', priv: true, d: 'completa, vendedor, fecha futura, ubicación del recinto' },
+        { m: 'listar()' },
+      ] },
+      { k: 'campos', items: [{ m: 'ventaDao: VentaDao' }, { m: 'personaDao: PersonaDao' }] },
+    ],
+    nota: '<b>No hereda lo que no hace.</b>' },
+  { id: 'ReporteService', nom: 'ReporteService', tipo: 'clase', capa: 'sv', x: X.svV, w: W.conc, fila: 'f-reporte', after: ['VentaService'], niv: 'N2',
+    secs: [
+      { k: 'suma', items: [{ m: 'generarPorEspectaculo(desde, hasta)' }, { m: 'generarPorUbicacion(desde, hasta)' }, { m: 'validarRango()', priv: true }] },
+      { k: 'campos', items: [{ m: 'dao: ReporteDao' }] },
+    ] },
+
+  // ---------------- dao: interfaces ----------------
+  { id: 'Dao', nom: 'Dao<T>', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'abm', after: ['ServiceBase'], niv: 'N1', est: 'Interfaz',
+    prop: 'Qué se le puede pedir a un DAO.',
+    secs: [{ k: 'hueco', items: [{ m: 'crear(T)', p: 7 }, { m: 'consultar(int)', p: 7 }, { m: 'listar()', p: 7 }, { m: 'modificar(T)', p: 7 }, { m: 'borrar(int)', p: 7 }] }] },
+  { id: 'RecintoDao', nom: 'RecintoDao', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'f-recinto', after: ['Dao'], niv: 'N2', est: 'Interfaz',
+    prop: 'Vacía: solo fija <code>T = Recinto</code>.' },
+  { id: 'EspectaculoDao', nom: 'EspectaculoDao', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'f-espect', after: ['RecintoDao'], niv: 'N2', est: 'Interfaz',
+    prop: 'Vacía: solo fija <code>T = Espectaculo</code>.' },
+  { id: 'UbicacionDao', nom: 'UbicacionDao', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'f-ubic', after: ['EspectaculoDao'], niv: 'N2', est: 'Interfaz',
+    secs: [{ k: 'suma', items: [{ m: 'listarPorRecinto(int)', abs: true }] }] },
+  { id: 'UsuarioDao', nom: 'UsuarioDao', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'f-usuario', after: ['UbicacionDao'], niv: 'N2', est: 'Interfaz',
+    secs: [{ k: 'suma', items: [{ m: 'consultarPorNombreUsuario(String)', abs: true }] }] },
+  { id: 'PersonaDao', nom: 'PersonaDao', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'f-persona', after: ['UsuarioDao'], est: 'Interfaz',
+    prop: 'No extiende <code>Dao&lt;T&gt;</code>: una persona nunca se lista ni se consulta sola.',
+    secs: [{ k: 'hueco', items: [{ m: 'crear(Persona)' }, { m: 'modificar(Persona)' }, { m: 'borrar(int)' }] }] },
+  { id: 'VentaDao', nom: 'VentaDao', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'f-venta', after: ['PersonaDao'], est: 'Interfaz',
+    prop: 'No extiende <code>Dao&lt;T&gt;</code>: una venta no se edita ni se borra.',
+    secs: [{ k: 'hueco', items: [{ m: 'crear(Venta)' }, { m: 'listar()' }, { m: 'contarVendidas(espect, ubic)', a: 'cap' }] }] },
+  { id: 'ReporteDao', nom: 'ReporteDao', tipo: 'interfaz', capa: 'dao', x: X.ifz, w: W.conc, fila: 'f-reporte', after: ['VentaDao'], est: 'Interfaz',
+    prop: 'No extiende <code>Dao&lt;T&gt;</code>: solo consultas agregadas.',
+    secs: [{ k: 'hueco', items: [{ m: 'generarPorEspectaculo(desde, hasta)' }, { m: 'generarPorUbicacion(desde, hasta)' }] }] },
+
+  // ---------------- dao.h2: implementaciones ----------------
+  { id: 'DaoH2Base', nom: 'DaoH2Base<T>', tipo: 'abstracta', capa: 'dao', x: X.imp, w: W.base, fila: 'abm', after: ['ServiceBase'], niv: 'N1', est: 'dao.h2, abstracta',
+    prop: 'Cómo se hace con JDBC, escrito una vez. No implementa <code>Dao&lt;T&gt;</code>.',
+    secs: [
+      { k: 'fijo', items: [
+        { m: 'consultarLista(sql, valores...)', d: 'por cada fila llama a <code>convertirFilaEnObjeto()</code>', p: 8 },
+        { m: 'consultarUno(sql, msj, valores...)', d: 'si no hay fila, <code>ObjetoNoEncontradoException</code>' },
+        { m: 'insertar(sql, valores...)', d: 'commit, devuelve el id; 23505 da <code>ObjetoDuplicadoException</code>' },
+        { m: 'modificarOBorrar / modificarOBorrarUno', d: 'commit; 23503 da <code>ObjetoEnUsoException</code> y 23505 <code>ObjetoDuplicadoException</code>' },
+        { m: 'contar(sql, valores...)' },
+        { m: 'conectar / cerrar / deshacer / cargarValores', priv: true, d: 'conexión, rollback y <code>finally</code> en un solo lugar' },
+      ] },
+      { k: 'hueco', items: [{ m: 'convertirFilaEnObjeto(ResultSet)', p: 8 }] },
+    ],
+    nota: 'El profe: <b>"bien ahí con ese DAOH2Base, esas cosas son las que importan"</b>.' },
+  { id: 'DBManager', nom: 'DBManager', tipo: 'clase', capa: 'dao', x: X.db, w: 240, fila: 'abm', after: ['ServiceBase'], est: 'util', catedra: true,
+    secs: [{ k: 'fijo', items: [{ m: 'connect()', d: 'estático, a H2, con <code>setAutoCommit(false)</code>: por eso <code>DaoH2Base</code> hace commit y rollback' }] }] },
+  { id: 'iRecinto', nom: 'RecintoDaoH2Impl', tipo: 'clase', capa: 'dao', x: X.imp, w: W.conc, fila: 'f-recinto', niv: 'N2',
+    secs: [{ k: 'completa', items: [{ m: 'convertirFilaEnObjeto(ResultSet)', p: 8 }, { m: 'crear, consultar, listar, modificar, borrar', d: 'cada uno: un SQL y una llamada de arriba', p: 7 }] }] },
+  { id: 'iEspect', nom: 'EspectaculoDaoH2Impl', tipo: 'clase', capa: 'dao', x: X.imp, w: W.conc, fila: 'f-espect', niv: 'N2',
+    secs: [{ k: 'completa', items: [{ m: 'convertirFilaEnObjeto(ResultSet)', d: 'arma la <code>PromocionPorHora</code> si la columna desde no es null', p: 8 }, { m: 'crear, consultar, listar, modificar, borrar', p: 7 }] }] },
+  { id: 'iUbic', nom: 'UbicacionDaoH2Impl', tipo: 'clase', capa: 'dao', x: X.imp, w: W.conc, fila: 'f-ubic', niv: 'N2',
+    secs: [{ k: 'completa', items: [{ m: 'convertirFilaEnObjeto(ResultSet)', p: 8 }, { m: 'el ABM y listarPorRecinto(int)', p: 7 }] }] },
+  { id: 'iUsuario', nom: 'UsuarioDaoH2Impl', tipo: 'clase', capa: 'dao', x: X.imp, w: W.conc, fila: 'f-usuario', niv: 'N2',
+    secs: [{ k: 'completa', items: [{ m: 'convertirFilaEnObjeto(ResultSet)', p: 8 }, { m: 'el ABM y consultarPorNombreUsuario()', d: 'con <code>consultarUno()</code>', p: 7 }] }] },
+  { id: 'iPersona', nom: 'PersonaDaoH2Impl', tipo: 'clase', capa: 'dao', x: X.imp, w: W.conc, fila: 'f-persona', niv: 'N2',
+    secs: [{ k: 'completa', items: [{ m: 'crear, modificar, borrar' }, { m: 'convertirFilaEnObjeto(ResultSet)', d: 'obligado por la base, nunca se usa: no consulta' }] }] },
+  { id: 'iVenta', nom: 'VentaDaoH2Impl', tipo: 'clase', capa: 'dao', x: X.imp, w: W.conc, fila: 'f-venta', niv: 'N2',
+    secs: [{ k: 'completa', items: [{ m: 'convertirFilaEnObjeto(ResultSet)', p: 8 }, { m: 'crear, listar' }, { m: 'contarVendidas()', d: 'con <code>contar()</code>', a: 'cap' }] }] },
+  { id: 'iReporte', nom: 'ReporteDaoH2Impl', tipo: 'clase', capa: 'dao', x: X.imp, w: W.conc, fila: 'f-reporte', niv: 'N2',
+    secs: [{ k: 'completa', items: [{ m: 'convertirFilaEnObjeto(ResultSet)', d: '<code>T = LineaReporte</code>, no es una tabla', p: 8 }, { m: 'generarPorEspectaculo / PorUbicacion', d: 'un GROUP BY cada uno' }] }] },
+
+  // ---------------- excepciones (una familia por capa) ----------------
+  { id: 'xValid', nom: 'ValidacionException', tipo: 'excepcion', capa: 'ui', x: X.formV, w: W.chica, fila: 'exc', after: ['FormulariosAbm', 'PantallaReporte', 'ListadosAbm', 'iReporte', 'ReporteService', 'Modelos', 'ComboRecinto', 'FormularioVenta'], gap: 190, est: 'Excepción, ui', ext: 'Exception',
+    secs: [{ k: 'nace', items: [{ m: 'copiarCamposA() y CamposPersonaPanel', d: 'dato mal cargado; se atrapa en <code>PantallaFormulario.armar()</code>' }] }] },
+  { id: 'xService', nom: 'ServiceException', tipo: 'excepcion', capa: 'sv', x: X.sv, w: W.conc, fila: 'exc', est: 'Excepción, service', ext: 'Exception',
+    prop: 'Lo único que la UI conoce: nunca ve un error de la base.' },
+  { id: 'xLogin', nom: 'LoginInvalidoException', tipo: 'excepcion', capa: 'sv', x: X.sv, w: W.conc, after: ['xService'], prop: 'En <code>UsuarioService.autenticar()</code>.' },
+  { id: 'xCapac', adic: 'cap', nom: 'SinCapacidadException', tipo: 'excepcion', capa: 'sv', x: X.sv, w: W.conc, after: ['xLogin'], prop: 'En <code>VentaService.vender()</code>.' },
+  { id: 'xDao', nom: 'DaoException', tipo: 'excepcion', capa: 'dao', x: X.ifz, w: W.conc, fila: 'exc', est: 'Excepción, dao', ext: 'Exception',
+    prop: 'Todas nacen en <code>DaoH2Base</code>: del código de error de H2, o de 0 filas en el caso de NoEncontrado.' },
+  { id: 'xConex', nom: 'ConexionException', tipo: 'excepcion', capa: 'dao', x: X.ifz, w: W.conc, after: ['xDao'], prop: '<code>conectar()</code> falló.' },
+  { id: 'xDup', nom: 'ObjetoDuplicadoException', tipo: 'excepcion', capa: 'dao', x: X.ifz, w: W.conc, after: ['xConex'], prop: 'H2 23505: clave única repetida.' },
+  { id: 'xEnUso', nom: 'ObjetoEnUsoException', tipo: 'excepcion', capa: 'dao', x: X.ifz, w: W.conc, after: ['xDup'], prop: 'H2 23503: lo referencia otra tabla.' },
+  { id: 'xNoEnc', nom: 'ObjetoNoEncontradoException', tipo: 'excepcion', capa: 'dao', x: X.ifz, w: W.conc, after: ['xEnUso'], prop: '<code>consultarUno</code> o <code>modificarOBorrarUno</code> sin fila.' },
+  { id: 'xSql', nom: 'SQLException', tipo: 'externa', capa: 'dao', x: X.imp, w: W.chica, fila: 'exc', est: 'java.sql',
+    prop: 'No sale de <code>dao.h2</code>: <code>DaoH2Base</code> la convierte.' },
+  { id: 'xNum', nom: 'NumberFormatException', tipo: 'externa', capa: 'ui', x: X.formV, w: W.chica, fila: 'exc', est: 'java.lang, no chequeada',
+    prop: '<code>Integer.parseInt</code> y <code>Double.parseDouble</code>: DNI, capacidad, precio, descuento. El formulario la convierte.' },
+  { id: 'xFecha', nom: 'DateTimeParseException', tipo: 'externa', capa: 'ui', x: X.formV, w: W.chica, fila: 'exc', est: 'java.time, no chequeada',
+    prop: '<code>LocalDateTime.parse</code> con <code>Formatos</code> (<code>STRICT</code>): fecha u hora inválida. El formulario la convierte.' },
+];
+
+// Entidades: van en su propia banda, abajo.
+const ENT = [
+  { id: 'eRecinto', nom: 'Recinto', x: 300, fila: 'e1', campos: ['nombre, tipo, foto'], d: 'equals y hashCode por id' },
+  { id: 'eEspect', nom: 'Espectaculo', x: 760, fila: 'e1', campos: ['nombre, fecha', 'recinto: Recinto', 'promocionPorHora: PromocionPorHora'], d: '<code>getPromocion()</code>: la que tiene o una <code>SinPromocion</code>, nunca null' },
+  { id: 'eVenta', nom: 'Venta', x: 1240, fila: 'e1', campos: ['vendedor: Usuario', 'comprador: Persona', 'espectaculo: Espectaculo', 'ubicacion: Ubicacion', 'fecha, precio'] },
+  { id: 'eUsuario', nom: 'Usuario', x: 1720, fila: 'e1', campos: ['nombreUsuario, contrasena', 'persona: Persona', 'tipo: TipoUsuario'], d: 'esContrasenaCorrecta()' },
+  { id: 'eTipo', nom: 'TipoUsuario', x: 2200, fila: 'e1', tipo: 'enum', valores: ['ADMIN', 'VENDEDOR'] },
+  { id: 'eUbic', nom: 'Ubicacion', x: 760, fila: 'e2', after: ['eEspect'], campos: ['nombre, capacidad, precio, foto', 'recinto: Recinto'] },
+  { id: 'ePersona', nom: 'Persona', x: 1720, fila: 'e2', after: ['eUsuario'], campos: ['nombre, apellido, dni'] },
+  { id: 'ePromo', nom: 'Promocion', x: 2200, fila: 'e2', tipo: 'interfaz', est: 'Interfaz (bonus)', campos: ['PromocionPorHora: horaDesde, horaHasta, porcentajeDescuento', 'SinPromocion: devuelve el precio'], d: '<code>aplicarA(precio, hora)</code>. No es entidad: sin tabla, DAO ni ABM' },
+  { id: 'eLinea', nom: 'LineaReporte', x: 2680, fila: 'e1', campos: ['espectaculo, recinto, ubicacion', 'cantidad, total'], d: 'solo lectura: el resultado del reporte' },
+  { id: 'eFormatos', nom: 'Formatos', x: 3160, fila: 'e1', est: 'util', campos: [], d: '<code>importe(double)</code>, formato de fecha y de hora' },
+];
+
+// Posición: banda, nivel (t) y columna. Arriba quien tiene o es base; los hermanos en la misma fila.
+const P = (b, t, x, w, extra = {}) => ({ b, t, x, w, ...extra });
+const POS = {
+  // ui
+  Main: P('ui', 0, 1250, 280),
+  PanelManager: P('ui', 1, 120, 2540, { ancha: true }),
+  BarraMenu: P('ui', 2, 120, 420), PantallaLogin: P('ui', 2, 580, 250), PantallaReporte: P('ui', 2, 860, 240),
+  PantallaFormulario: P('ui', 2, 1185, 340), PantallaListado: P('ui', 2, 2120, 340), ModeloTabla: P('ui', 2, 2740, 340),
+  BarraMenus: P('ui', 3, 120, 200), BarraMenuVendedor: P('ui', 3, 340, 200), 
+  PantallaFormularioAbm: P('ui', 3, 1560, 340), ListadoVentas: P('ui', 4, 1980, 260), PantallaListadoAbm: P('ui', 3, 2280, 340), Modelos: P('ui', 3, 2740, 340),
+  FormularioVenta: P('ui', 4, 840, 280), CamposPersonaPanel: P('ui', 4, 1190, 260),
+  ComboRecinto: P('ui', 4, 1190, 260, { bajo: 'CamposPersonaPanel' }), CampoFotoPanel: P('ui', 4, 1190, 260, { bajo: 'ComboRecinto' }), Titulo: P('ui', 2, 1692, 260),
+  FormulariosAbm: P('ui', 4, 1560, 340), ListadosAbm: P('ui', 4, 2280, 340),
+  // service
+  ServiceBase: P('sv', 1, 900, 340),
+  VentaService: P('sv', 2, 440, 280), ReporteService: P('sv', 2, 760, 280), AbmService: P('sv', 2, 1530, 340),
+  RecintoService: P('sv', 3, 1080, 280), EspectaculoService: P('sv', 3, 1400, 280), UbicacionService: P('sv', 3, 1720, 280), UsuarioService: P('sv', 3, 2040, 280),
+  // dao: interfaces arriba, implementaciones abajo en la misma columna
+  PersonaDao: P('dao', 1, 120, 280), VentaDao: P('dao', 1, 440, 280), ReporteDao: P('dao', 1, 760, 280),
+  Dao: P('dao', 1, 1530, 340), DaoH2Base: P('dao', 1, 2360, 340), DBManager: P('dao', 1, 2840, 240),
+  RecintoDao: P('dao', 2, 1080, 280), EspectaculoDao: P('dao', 2, 1400, 280), UbicacionDao: P('dao', 2, 1720, 280), UsuarioDao: P('dao', 2, 2040, 280),
+  iPersona: P('dao', 3, 120, 280), iVenta: P('dao', 3, 440, 280), iReporte: P('dao', 3, 760, 280),
+  iRecinto: P('dao', 3, 1080, 280), iEspect: P('dao', 3, 1400, 280), iUbic: P('dao', 3, 1720, 280), iUsuario: P('dao', 3, 2040, 280),
+  // excepciones
+  // excepciones: no son una capa más; van en un carril a la derecha, cada familia a la altura de su capa
+  xNum: P('ui', 4, 3280, 300), xValid: P('ui', 4, 3720, 300), xFecha: P('ui', 4, 4160, 300),
+  xService: P('sv', 1, 3700, 300), xLogin: P('sv', 2, 3280, 280), xCapac: P('sv', 2, 4160, 280),
+  xDao: P('dao', 1, 3700, 300), xSql: P('dao', 1, 4210, 260),
+  xConex: P('dao', 2, 3280, 270), xDup: P('dao', 2, 3580, 270), xEnUso: P('dao', 2, 3880, 270), xNoEnc: P('dao', 2, 4180, 270),
+  // entidades
+  eVenta: P('ent', 1, 120, 1460, { ancha: true }),
+  eEspect: P('ent', 2, 120, 300), eUbic: P('ent', 2, 460, 320), eUsuario: P('ent', 2, 880, 700, { ancha: true }),
+  eRecinto: P('ent', 3, 120, 660, { ancha: true }), ePersona: P('ent', 3, 880, 320),
+  // debajo de la línea punteada: lo que no es entidad (sin tabla ni ABM)
+  ePromo: P('ent', 4, 120, 440, { sep: 140 }), eTipo: P('ent', 4, 1260, 320), eLinea: P('ent', 4, 1700, 360), eFormatos: P('ent', 4, 2120, 360),
+};
+const IMPLS = ['iPersona', 'iVenta', 'iReporte', 'iRecinto', 'iEspect', 'iUbic', 'iUsuario'];
+
+// Relaciones. Sin fs/fe/via, el motor busca la recta: si las cajas se enfrentan, la línea no dobla.
+const L = (de, a, tipo, sale, entra, extra = {}) => ({ de, a, tipo, sale, entra, ...extra });
+const RELACIONES = [
+  // ui: el mediador arriba de lo que tiene
+  L('Main', 'PanelManager', 'crea', 's', 'n'),
+  L('PanelManager', 'PantallaLogin', 'tiene', 's', 'n'),
+  L('PanelManager', 'PantallaReporte', 'tiene', 's', 'n'),
+  L('PanelManager', 'BarraMenu', 'crea', 's', 'n', { rot: 'Admin o Vendedor, según el rol' }),
+  L('PanelManager', 'PantallaFormulario', 'tiene', 's', 'n', { rot: '5', pos: .78 }),
+  L('PanelManager', 'PantallaListado', 'tiene', 's', 'n', { rot: '5', pos: .78 }),
+  L('BarraMenus', 'BarraMenu', 'hereda', 'n', 's'),
+  L('BarraMenuVendedor', 'BarraMenu', 'hereda', 'n', 's'),
+  L('PantallaListadoAbm', 'PantallaListado', 'hereda', 'n', 's'),
+  L('ListadoVentas', 'PantallaListado', 'hereda', 'n', 's'),
+  L('ListadosAbm', 'PantallaListadoAbm', 'hereda', 'n', 's'),
+  L('PantallaListado', 'ModeloTabla', 'tiene', 'e', 'o'),
+  L('Modelos', 'ModeloTabla', 'hereda', 'n', 's'),
+  L('PantallaFormularioAbm', 'PantallaFormulario', 'hereda', 'n', 's'),
+  L('FormularioVenta', 'PantallaFormulario', 'hereda', 'n', 's'),
+  L('FormulariosAbm', 'PantallaFormularioAbm', 'hereda', 'n', 's'),
+  L('FormularioVenta', 'CamposPersonaPanel', 'tiene', 'e', 'o'),
+  L('FormulariosAbm', 'CamposPersonaPanel', 'tiene', 'o', 'e'),
+  L('FormulariosAbm', 'CampoFotoPanel', 'tiene', 'o', 'e', { fs: .97, fe: .5 }),
+  L('FormulariosAbm', 'ComboRecinto', 'tiene', 'o', 'e', { fs: .72, fe: .5 }),
+  L('PantallaFormulario', 'Titulo', 'tiene', 'e', 'o'),
+  L('PantallaListado', 'Titulo', 'tiene', 'o', 'e'),
+  L('PantallaReporte', 'Titulo', 'tiene', 'n', 'n', { fs: .8, fe: .5, via: [{ y: 'p-48' }], salto: true }),
+  L('PantallaLogin', 'Titulo', 'tiene', 'n', 'n', { fs: .8, fe: .5, via: [{ y: 'p-48' }], salto: true }),
+  L('PantallaReporte', 'Modelos', 'tiene', 's', 's', { fs: .5, fe: .5, via: [{ y: 'p+40' }, { x: 800 }, { y: 'p+1417' }], salto: true }),
+  // service
+  L('VentaService', 'ServiceBase', 'hereda', 'n', 's'),
+  L('ReporteService', 'ServiceBase', 'hereda', 'n', 's'),
+  L('AbmService', 'ServiceBase', 'hereda', 'n', 's'),
+  ...['RecintoService', 'EspectaculoService', 'UbicacionService', 'UsuarioService'].map(id => L(id, 'AbmService', 'hereda', 'n', 's')),
+  // entre capas: ui llama a su servicio; cada servicio llama a su DAO por la interfaz
+  L('PantallaLogin', 'UsuarioService', 'llama', 's', 'n', { fs: .5, fe: .21, via: [{ y: 'G0+22' }] }),
+  L('PantallaReporte', 'ReporteService', 'llama', 's', 'n', { fs: .5, fe: .2, via: [{ y: 'G0+38' }] }),
+  L('ComboRecinto', 'RecintoService', 'llama', 's', 'n', { fs: .5, fe: .79, via: [{ y: 'G0+54' }] }),
+  L('FormularioVenta', 'VentaService', 'llama', 's', 'n', { fs: .5, fe: .25, via: [{ y: 'G0+70' }] }),
+  L('ListadoVentas', 'VentaService', 'llama', 's', 'n', { fs: .5, fe: .1, via: [{ y: 'G0+86' }] }),
+  L('FormulariosAbm', 'RecintoService', 'llama', 's', 'n', { fs: .02, fe: .65, via: [{ y: 'G0+102' }], rot: 'cada formulario, a su <code>XxxService</code>', pos: .5 }),
+  L('ListadosAbm', 'RecintoService', 'llama', 's', 'n', { fs: .02, fe: .92, via: [{ y: 'G0+118' }], rot: 'cada listado, a su <code>XxxService</code>', pos: .5 }),
+  L('FormularioVenta', 'EspectaculoService', 'llama', 's', 'n', { fs: .3, fe: .14, via: [{ y: 'G0+134' }] }),
+  L('FormularioVenta', 'UbicacionService', 'llama', 's', 'n', { fs: .7, fe: .86, via: [{ y: 'G0+150' }] }),
+  L('VentaService', 'VentaDao', 'agrega', 's', 'n', { fs: .3, fe: .3 }),
+  L('VentaService', 'PersonaDao', 'agrega', 's', 'n', { fs: .1, fe: .5, via: [{ y: 'G1+40' }] }),
+  L('ReporteService', 'ReporteDao', 'agrega', 's', 'n', { fs: .3, fe: .3 }),
+  L('UbicacionService', 'UbicacionDao', 'agrega', 's', 'n', { fs: .7, fe: .7 }),
+  L('UsuarioService', 'UsuarioDao', 'agrega', 's', 'n', { fs: .3, fe: .3 }),
+  L('UsuarioService', 'PersonaDao', 'agrega', 's', 'n', { fs: .85, fe: .75, via: [{ y: 'G1+70' }] }),
+  L('AbmService', 'Dao', 'agrega', 'e', 'e', { fs: .3, fe: .3, via: [{ x: 2340 }], rot: '<code>dao: Dao&lt;T&gt;</code>', pos: 235 }),
+  // dao
+  ...['RecintoDao', 'EspectaculoDao', 'UbicacionDao', 'UsuarioDao'].map(id => L(id, 'Dao', 'hereda', 'n', 's')),
+  L('iPersona', 'PersonaDao', 'implementa', 'n', 's'), L('iVenta', 'VentaDao', 'implementa', 'n', 's'), L('iReporte', 'ReporteDao', 'implementa', 'n', 's'),
+  L('iRecinto', 'RecintoDao', 'implementa', 'n', 's'), L('iEspect', 'EspectaculoDao', 'implementa', 'n', 's'),
+  L('iUbic', 'UbicacionDao', 'implementa', 'n', 's'), L('iUsuario', 'UsuarioDao', 'implementa', 'n', 's'),
+  ...IMPLS.map(id => L(id, 'DaoH2Base', 'hereda', 's', 's', { fs: .5, fe: .5, via: [{ y: 'bus' }], bus: IMPLS })),
+  L('DaoH2Base', 'DBManager', 'usa', 'e', 'o', { rot: '<code>connect()</code>' }),
+  // excepciones
+  L('xLogin', 'xService', 'hereda', 'n', 's', { fe: .15 }), L('xCapac', 'xService', 'hereda', 'n', 's', { fe: .85 }),
+  ...['xConex', 'xDup', 'xEnUso', 'xNoEnc'].map(id => L(id, 'xDao', 'hereda', 'n', 's')),
+  L('xSql', 'xDao', 'traduce', 'o', 'e', { rot: 'DaoH2Base la convierte' }),
+  L('xNum', 'xValid', 'traduce', 'e', 'o', { rot: 'el formulario' }),
+  L('xFecha', 'xValid', 'traduce', 'o', 'e', { rot: 'el formulario' }),
+  L('xDao', 'xService', 'traduce', 'n', 's', { rot: '<code>traducirExcepcion()</code>' }),
+  L('xNoEnc', 'xLogin', 'traduce', 'e', 's', { fs: .5, fe: .5, via: [{ x: 4490 }, { y: 3200 }], salto: true }),
+  // dominio
+  L('eVenta', 'eEspect', 'dominio', 's', 'n', { rot: '1' }),
+  L('eVenta', 'eUbic', 'dominio', 's', 'n', { rot: '1' }),
+  L('eVenta', 'eUsuario', 'dominio', 's', 'n', { rot: 'vendedor 1' }),
+  L('eVenta', 'ePersona', 'dominio', 's', 'o', { fs: (830 - 120) / 1460, via: [{ x: 830 }], rot: 'comprador 1', pos: 46 }),
+  L('eEspect', 'eRecinto', 'dominio', 's', 'n', { rot: '1' }),
+  L('eUbic', 'eRecinto', 'dominio', 's', 'n', { rot: '1' }),
+  L('eUsuario', 'ePersona', 'dominio', 's', 'n', { rot: '1' }),
+  L('eUsuario', 'eTipo', 'dominio', 's', 'n', { rot: '1' }),
+  L('eEspect', 'ePromo', 'dominio', 'o', 'o', { via: [{ x: 60 }], rot: 'promocionPorHora, 0..1' }),
+];
+
+// Polimorfismo: dónde se escribe la llamada y qué corre.
+const POLI = [
+  [1, 'BarraMenu.armar()', '<code>agregarMenus()</code>, sobre la barra que <code>iniciarSesion()</code> guardó en una variable <code>BarraMenu</code>', 'el <code>agregarMenus()</code> de Admin o de Vendedor'],
+  [2, 'PantallaListado.cargar() / armar()', '<code>listar()</code>, <code>crearModelo()</code>', 'los de <code>ListadoRecintos</code>, <code>ListadoVentas</code>, ...'],
+  [3, 'ModeloTabla.getValueAt()', '<code>obtenerValor(objeto, col)</code>', 'el <code>switch</code> de cada uno de los 7 modelos'],
+  [4, 'PantallaFormulario.guardar()', '<code>nuevoObjeto()</code>, <code>copiarCamposA()</code>, <code>crear()</code>', 'los del formulario concreto'],
+  [5, 'PantallaFormulario.armar(), Aceptar', '<code>guardar()</code>', 'en los 4 ABM, el de <code>PantallaFormularioAbm</code> (decide con <code>enEdicion</code>); en la venta, el de la base'],
+  [6, 'PanelManager.mostrarAlta()', '<code>formulario.prepararAlta()</code> sobre <code>PantallaFormulario&lt;?&gt;</code>', 'el de <code>PantallaFormularioAbm</code> (pone <code>enEdicion</code> en null y llama a <code>super</code>) o el de la base en la venta'],
+  [7, 'AbmService.crear() y los otros 4', '<code>dao.crear(objeto)</code> sobre <code>Dao&lt;T&gt;</code>', '<code>RecintoDaoH2Impl.crear()</code>, ...'],
+  [8, 'DaoH2Base.consultarLista()', '<code>convertirFilaEnObjeto(rs)</code>', 'el <code>convertirFilaEnObjeto()</code> de cada DAO'],
+  [9, 'PantallaListadoAbm.armar(), Editar y Borrar', '<code>irEdicion()</code>, <code>describir()</code>, <code>borrar()</code>', 'los de <code>ListadoRecintos</code>, <code>ListadoUsuarios</code>, ...'],
+  [10, 'PantallaFormularioAbm.guardar() y prepararEdicion()', '<code>copiarCamposA()</code>, <code>modificar()</code>, <code>consultar()</code>, <code>llenarCampos()</code>', 'los de <code>FormularioRecinto</code>, <code>FormularioUsuario</code>, ...'],
+];
+
+// v2: lo único que se escribe en la caja. Todo lo demás (prop, nota, descripciones, usa) no se muestra.
+const FRASE = {
+  iPersona: '<code>extends DaoH2Base&lt;Persona&gt;</code>',
+  iVenta: '<code>extends DaoH2Base&lt;Venta&gt;</code>',
+  iReporte: '<code>extends DaoH2Base&lt;LineaReporte&gt;</code>',
+  iRecinto: '<code>extends DaoH2Base&lt;Recinto&gt;</code>',
+  iEspect: '<code>extends DaoH2Base&lt;Espectaculo&gt;</code>',
+  iUbic: '<code>extends DaoH2Base&lt;Ubicacion&gt;</code>',
+  iUsuario: '<code>extends DaoH2Base&lt;Usuario&gt;</code>',
+  eLinea: 'No es una entidad guardada: una fila del reporte.', eFormatos: 'util: formato de importes y fechas.',
+  BarraMenu: 'La barra del frame. La cátedra la tenía concreta; la abstracta con una hija por rol es mía.',
+  xDao: 'El nombre viene del ejemplo; la familia por capa y <code>traducirExcepcion()</code> son míos.',
+  PanelManager: 'El único que cambia de pantalla: un <code>mostrar()</code> privado y tres variantes que reciben la base. <b>Límite:</b> la sesión (<code>usuarioActual</code>) también vive acá.',
+  PantallaFormulario: 'Aceptar, Cancelar, el <code>try</code> y el cartel: una vez para los 5 formularios.',
+  PantallaFormularioAbm: 'El mismo formulario hace alta y edición: decide con <code>enEdicion</code>.',
+  PantallaListado: 'Título, tabla y Nuevo: una vez.',
+  PantallaListadoAbm: 'Suma Editar y Borrar.',
+  ListadoVentas: 'Una venta no se edita ni se borra: cuelga del primer nivel.',
+  ModeloTabla: 'Las hijas solo dicen qué va en cada columna.',
+  Modelos: '5 para los listados y 2 para <code>PantallaReporte</code>.',
+  CamposPersonaPanel: 'En usuario y en venta.', CampoFotoPanel: 'En recinto y en ubicación.', ComboRecinto: 'En ubicación y en espectáculo.', Titulo: 'Lo crean las dos bases; también login y reporte.',
+  AbmService: 'El ABM escrito una vez sobre <code>Dao&lt;T&gt;</code>: cada servicio solo le pasa su DAO y sus textos.',
+  VentaService: 'Acá el servicio valida, controla la capacidad y fija el precio. <b>Límite:</b> el comprador y la venta se guardan en dos transacciones.',
+  DaoH2Base: 'Conectar, ejecutar, commit o rollback y cerrar: una vez. El DAO concreto solo da su SQL y <code>convertirFilaEnObjeto()</code>.',
+  RecintoDao: '<code>T = Recinto</code>', EspectaculoDao: '<code>T = Espectaculo</code>',
+  PersonaDao: 'No extiende <code>Dao&lt;T&gt;</code>: no consulta ni lista.', VentaDao: 'No extiende <code>Dao&lt;T&gt;</code>.', ReporteDao: 'No extiende <code>Dao&lt;T&gt;</code>.',
+  xValid: 'En <code>copiarCamposA()</code>.', xService: 'Lo único que ve la UI.', xSql: 'No sale de dao.h2.', xNum: 'No chequeada: el formulario la convierte.', xFecha: 'No chequeada: el formulario la convierte.',
+  xLogin: 'En <code>autenticar()</code>.', xCapac: 'En <code>vender()</code>.', xConex: 'No hay conexión.',
+  xDup: 'H2 23505: clave repetida.', xEnUso: 'H2 23503: está en uso.', xNoEnc: 'Sin fila: nunca devuelve null.',
+};
+const ROL = { PanelManager: 'Navegación', CamposPersonaPanel: 'Componente', CampoFotoPanel: 'Componente', ComboRecinto: 'Componente', Titulo: 'Componente' };
+const CAMPOS_VIS = new Set(['enEdicion: T', 'dao: Dao<T>']);
+const POLI_VISIBLE = new Set(['PanelManager']);
+const DATOS = {};
+const TIT = { campos: 'Atributos', recibe: 'Recibe por constructor', fijo: 'Escribe una vez', hueco: 'La hija completa', gancho: 'Gancho: vacío, se puede pisar',
+  suma: 'Suma este nivel', redefine: 'Redefine', completa: 'Completa', miembros: 'Clases' };
+// Fondo de color: la clase vino del código de la cátedra (codigo_clases_ago2026_hastaoct09) con el mismo nombre o rol:
+// PanelManager, BarraMenu, DBManager, AbstractPantallaAltaPanel (= PantallaFormulario), DAOException,
+// ObjetoDuplicadoException y ServiceException. Todo lo demás lo creé yo y lleva fondo claro.
+// Quién nombra cada excepción en el código (la lanza, la declara o la atrapa). Las pilas cuentan por su clase de muestra.
+const USOS = {
+  xValid: ['PantallaFormulario', 'PantallaFormularioAbm', 'FormulariosAbm', 'FormularioVenta', 'CamposPersonaPanel'],
+  xService: ['PantallaLogin', 'PantallaReporte', 'PantallaListado', 'PantallaListadoAbm', 'ListadosAbm', 'ListadoVentas', 'PantallaFormulario', 'PantallaFormularioAbm', 'FormulariosAbm', 'FormularioVenta', 'ComboRecinto', 'ServiceBase', 'AbmService', 'UbicacionService', 'UsuarioService', 'VentaService', 'ReporteService'],
+  xLogin: ['UsuarioService'],
+  xCapac: ['VentaService'],
+  xDao: ['ServiceBase', 'AbmService', 'UbicacionService', 'UsuarioService', 'VentaService', 'ReporteService', 'Dao', 'UbicacionDao', 'UsuarioDao', 'PersonaDao', 'VentaDao', 'ReporteDao', 'DaoH2Base', 'iRecinto', 'iEspect', 'iUbic', 'iUsuario', 'iPersona', 'iVenta', 'iReporte'],
+  xConex: ['DaoH2Base', 'ServiceBase'],
+  xDup: ['DaoH2Base', 'AbmService'],
+  xEnUso: ['DaoH2Base', 'AbmService'],
+  xNoEnc: ['DaoH2Base', 'AbmService', 'UsuarioService'],
+  xNum: ['CamposPersonaPanel', 'FormulariosAbm'],
+  xFecha: ['FormulariosAbm', 'PantallaReporte'],
+  xSql: ['DBManager', 'DaoH2Base', 'iRecinto', 'iEspect', 'iUbic', 'iUsuario', 'iPersona', 'iVenta', 'iReporte'],
+};
+const CATEDRA = new Set(['PanelManager', 'BarraMenu', 'DBManager', 'PantallaFormulario', 'xDao', 'xDup', 'xService']);
+
+</script>
+
+<script>
+// =====================================================================
+//  RENDER
+// =====================================================================
+const mundo = document.getElementById('mundo');
+const SEC = {
+  fijo: { t: 'Escribe una vez', ico: () => IJ.metodo(false) },
+  hueco: { t: 'Huecos: la hija los completa', ico: () => IJ.metodo(true), abs: true, g: ['I', 'down'] },
+  gancho: { t: 'Gancho: vacío, se puede pisar', ico: () => IJ.metodo(false), g: ['O', 'down'] },
+  suma: { t: 'Suma este nivel', ico: () => IJ.metodo(false) },
+  completa: { t: 'Completa', ico: () => IJ.metodo(false), g: ['I', 'up'] },
+  redefine: { t: 'Redefine', ico: () => IJ.metodo(false), g: ['O', 'up'] },
+  recibe: { t: 'Recibe por constructor', ico: () => IJ.campo() },
+  campos: { t: 'Atributos clave', ico: () => IJ.campo() },
+  miembros: { t: 'Clases', ico: () => IJ.miembro() },
+  nace: { t: 'Nace en', ico: () => IJ.metodo(false) },
+};
+const esc = s => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Vista lejana: todos los nombres al mismo tamaño; los largos se parten por mayúscula según el ancho de la caja.
+const FL = 22;
+function partirAncho(nom, w) {
+  const max = Math.max(6, Math.floor((w - 60) / (0.62 * FL)));
+  const trozos = nom.split(/(?<![<A-Z])(?=[A-Z])|(?=×)|(?<=, )/).filter(Boolean);
+  const lineas = [];
+  let cur = '';
+  for (const t of trozos) {
+    if (cur && (cur + t).trimEnd().length > max) { lineas.push(cur.trim()); cur = t; } else cur += t;
+  }
+  if (cur.trim()) lineas.push(cur.trim());
+  return lineas;
+}
+function partir(nom) { // corta en la mayúscula más cercana al medio
+  if (nom.length < 14 || nom.includes(',')) return nom.split(', ');
+  let mejor = -1;
+  for (let i = 2; i < nom.length - 2; i++) if (/[A-Z<]/.test(nom[i]) && (mejor < 0 || Math.abs(i - nom.length / 2) < Math.abs(mejor - nom.length / 2))) mejor = i;
+  return mejor < 0 ? [nom] : [nom.slice(0, mejor), nom.slice(mejor)];
+}
+
+// Adicionales de la consigna (C): capacidad y fotos. Marca por fila o, si la clase existe solo por eso, en la cabecera.
+const ADIC = {
+  cap: { tit: 'Adicional: capacidad', svg: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="4" y="5" width="8" height="6" rx=".5" fill="currentColor"/></svg>' },
+  foto: { tit: 'Adicional: fotos', svg: '<svg viewBox="0 0 16 16"><rect x="1.8" y="4" width="12.4" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 4 L6.6 2.4 H9.4 L10.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8" cy="8.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' },
+};
+const marcaA = k => `<span class="ba" data-a="${k}" title="${ADIC[k].tit}">${ADIC[k].svg}</span>`;
+
+function htmlCaja(c) {
+  DATOS[c.id] = c;
+  const ico = IJ[c.tipo === 'externa' ? 'externa' : c.tipo]();
+  const muestraPoli = c.tipo === 'abstracta' || c.tipo === 'interfaz' || POLI_VISIBLE.has(c.id);
+  const pl = it => it.p ? ` data-pl="${[].concat(it.p).join(' ')}"` : '';
+  const bad = it => muestraPoli && it.p ? [].concat(it.p).map(n => `<span class="bp" data-p="${n}">${n}</span>`).join('') : '';
+  let h = `<div class="cab"${c.adic ? ` data-al="${c.adic}"` : ''}><div class="cab1">${ico}<span class="nom">${esc(c.nom)}${c.cnt ? ` <span class="cnt">${c.cnt}</span>` : ''}</span>${c.adic ? marcaA(c.adic) : ''}${c.ext ? `<span class="ext">${esc(c.ext)}</span>` : ''}</div>`;
+  if (ROL[c.id]) h += `<div class="rol">${ROL[c.id]}</div>`;
+  if (FRASE[c.id]) h += `<div class="prop">${FRASE[c.id]}</div>`;
+  h += `</div>`;
+  if (c.ancha) h += `<div class="cuerpo">`;
+  for (const s of c.secs || []) {
+    let items = s.items.filter(it => !it.priv);
+    if (s.k === 'campos' || s.k === 'recibe') items = items.filter(it => CAMPOS_VIS.has(it.m) || (c.capa === 'tr' && (it.m.includes(':') || c.tipo === 'enum')));
+    if (s.k === 'nace') continue;
+    if (!items.length) continue;
+    if (s.k === 'miembros') { h += `<div class="sec s-miembros">${items.map(it => esc(it.m)).join(', ')}</div>`; continue; }
+    if (s.k === 'hueco') items = items.map(it => ({ ...it, abs: true }));
+    h += `<div class="sec s-${s.k}">` + items.map(it => {
+      const tag = it.sup ? '<span class="sp">super</span>' : s.k === 'redefine' ? '<span class="sp">pisa</span>' : s.k === 'gancho' ? '<span class="sp">vacío</span>' : '';
+      const nom = it.abs ? `<code>${esc(it.m)}</code>` : esc(it.m);
+      return `<div class="m${it.abs ? ' abs' : ''}" data-m="${esc(it.m)}"${pl(it)}${it.a ? ` data-al="${it.a}"` : ''}><span class="mn">${nom}${tag}</span>${it.a ? marcaA(it.a) : ''}${bad(it)}</div>`;
+    }).join('') + `</div>`;
+  }
+  if (c.ancha) h += `</div>`;
+  const nSecs = (h.match(/<div class="sec s-/g) || []).length;
+  if (nSecs >= 2) h = h.replace(/<div class="sec s-([a-z]+)">/g, (m, k) => TIT[k] ? `${m}<div class="sec-mini">${TIT[k]}</div>` : m);
+  h += `<div class="lejos-n">${ico}<span>${partirAncho(c.nom + (c.cnt ? ' ' + c.cnt : ''), c.w || W.conc).map(esc).join('<br>')}</span></div>`;
+  return h;
+}
+
+function crearCaja(c) {
+  const el = document.createElement('div');
+  el.className = `c t-${c.tipo} capa-${c.capa}${c.pila ? ' pila' : ''}${c.ancha ? ' ancha' : ''}${CATEDRA.has(c.id) ? ' catedra' : ''}`;
+  el.id = c.id;
+  el.style.left = c.x + 'px';
+  el.style.width = (c.w || W.conc) + 'px';
+  el.innerHTML = htmlCaja(c);
+  mundo.appendChild(el);
+  // tamaño del nombre en la vista lejana: que entre en el ancho
+  el.style.setProperty('--fl', FL + 'px');
+  return el;
+}
+
+// Bandas apiladas: ui arriba, después service, dao y entidades. Las excepciones, en un carril vertical a la derecha.
+const BX = 60, BW = 3080;
+const BANDAS = [
+  { id: 'b-ui', b: 'ui', cls: 'b-ui', ico: 'ui', tit: 'ui', sub: 'pantallas, menú y componentes', n: '33 clases' },
+  { id: 'b-sv', b: 'sv', cls: 'b-sv', ico: 'sv', tit: 'service', sub: 'reglas y traducción de errores', n: '8 clases' },
+  { id: 'b-dao', b: 'dao', cls: 'b-dao', ico: 'dao', tit: 'dao y dao.h2', sub: 'arriba qué se pide, abajo cómo se hace', n: '16 clases y DBManager', extra: 70 },
+  { id: 'b-ent', b: 'ent', cls: 'b-tr', ico: 'ent', tit: 'entidades', sub: 'viajan por las tres capas', n: '8 clases y Formatos' },
+];
+const CAB_BANDA = 140, GAP_NIVEL = 96, GAP_BANDA = 170, ESC_CAB = 2.1;
+for (const b of BANDAS) {
+  const el = document.createElement('div');
+  el.className = 'banda ' + b.cls; el.id = b.id; el.dataset.zona = '1';
+  el.style.left = BX + 'px'; el.style.width = BW + 'px';
+  el.innerHTML = `<div class="bt">${IJ.banda[b.ico]}<h2>${b.tit}</h2><span class="bs">${b.sub}</span><span class="bn">${b.n}</span></div>`;
+  mundo.appendChild(el);
+}
+// Carril de excepciones: cruza ui, service y dao; cada familia queda a la altura de la capa que la lanza.
+const CARRIL = { x: BX + BW + 80, w: 1300, capas: [['ui', 'excepciones.ui'], ['sv', 'excepciones.service'], ['dao', 'excepciones.dao']] };
+{
+  const el = document.createElement('div');
+  el.className = 'banda b-exc carril'; el.id = 'b-exc'; el.dataset.zona = '1';
+  el.style.left = CARRIL.x + 'px'; el.style.width = CARRIL.w + 'px';
+  el.innerHTML = `<div class="bt">${IJ.banda.exc}<h2>excepciones</h2><span class="bn">9 clases</span><span class="bs">su propio paquete, una familia por capa. Las llamadas bajan; las excepciones suben, traducidas.</span></div>`;
+  mundo.appendChild(el);
+}
+
+const cajas = {};
+for (const c of CLASES) cajas[c.id] = crearCaja(Object.assign(c, POS[c.id]));
+for (const e of ENT) {
+  const c = { id: e.id, nom: e.nom, tipo: e.tipo || 'clase', capa: 'tr', est: e.est || (e.tipo === 'enum' ? 'Enum' : 'Entidad'), secs: [], prop: e.d };
+  if (e.campos && e.campos.length) c.secs.push({ k: 'campos', items: e.campos.map(m => ({ m })) });
+  if (e.valores) c.secs.push({ k: 'campos', items: e.valores.map(m => ({ m })) });
+  cajas[e.id] = crearCaja(Object.assign(c, POS[e.id]));
+}
+
+// Layout: cada nivel empieza debajo del más bajo del nivel anterior.
+function layout(y0) {
+  let y = y0;
+  const top = {};
+  for (const b of BANDAS) {
+    const el = document.getElementById(b.id);
+    el.style.top = y + 'px';
+    let cursor = y + CAB_BANDA, fondo = cursor;
+    const ids = Object.keys(POS).filter(id => POS[id].b === b.b);
+    const niveles = [...new Set(ids.map(id => POS[id].t))].sort((a, c) => a - c);
+    for (const t of niveles) {
+      const enNivel = ids.filter(id => POS[id].t === t);
+      cursor += Math.max(0, ...enNivel.map(id => POS[id].sep || 0));
+      let bajo = cursor;
+      for (const id of enNivel.filter(id => !POS[id].bajo)) top[id] = cursor;
+      for (const id of enNivel.filter(id => POS[id].bajo)) top[id] = top[POS[id].bajo] + cajas[POS[id].bajo].offsetHeight + 40;
+      for (const id of enNivel) { cajas[id].style.top = top[id] + 'px'; bajo = Math.max(bajo, top[id] + cajas[id].offsetHeight); }
+      fondo = bajo; cursor = bajo + GAP_NIVEL;
+    }
+    const alto = fondo + 60 + (b.extra || 0) - y;
+    el.style.height = alto + 'px';
+    b._y = y; b._fin = y + alto;
+    y += alto + GAP_BANDA;
+  }
+  const car = document.getElementById('b-exc'), b0 = BANDAS.find(b => b.b === 'ui'), b2 = BANDAS.find(b => b.b === 'dao');
+  car.style.top = b0._y + 'px'; car.style.height = (b2._fin - b0._y) + 'px';
+  car.querySelectorAll('.subz').forEach(n => n.remove());
+  {
+    const be = BANDAS.find(b => b.b === 'ent'), el = document.getElementById(be.id);
+    el.querySelectorAll('.subz').forEach(n => n.remove());
+    const ids = Object.keys(POS).filter(id => POS[id].b === 'ent' && POS[id].t === 4);
+    const z = document.createElement('div'); z.className = 'subz';
+    z.style.left = '60px'; z.style.right = '60px'; z.style.top = (Math.min(...ids.map(id => top[id])) - be._y - 118) + 'px';
+    el.appendChild(z);
+  }
+  for (const [capa, paquete] of CARRIL.capas) {
+    const ids = Object.keys(POS).filter(id => POS[id].b === capa && id[0] === 'x');
+    const y1 = Math.min(...ids.map(id => top[id]));
+    const z = document.createElement('div'); z.className = 'subz';
+    z.style.left = '60px'; z.style.right = '60px'; z.style.top = (y1 - b0._y - 56) + 'px';
+    z.innerHTML = `${paquete}<span>${{ ui: 'la lanza copiarCamposA()', sv: 'las lanzan los servicios', dao: 'nacen en DaoH2Base' }[capa]}</span>`;
+    car.appendChild(z);
+  }
+  return { top };
+}
+</script>
+
+<script>
+// =====================================================================
+//  ZONAS FIJAS: encabezado, leyenda, banda de excepciones y entidades
+// =====================================================================
+function zonas() {
+  const puente = (i, t) => {
+    const a = BANDAS[i], d = document.createElement('div'); d.className = 'puente';
+    d.style.left = (BX + 2660) + 'px'; d.style.top = (a._fin + 22) + 'px'; d.style.width = '400px';
+    d.innerHTML = `<svg viewBox="0 0 30 84" style="width:30px;height:${GAP_BANDA - 44}px"><path d="M15 4 V76 M6 66 L15 78 L24 66" fill="none" stroke="#6c685f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><span>${t}</span>`;
+    mundo.appendChild(d);
+  };
+  puente(0, 'La UI solo conoce servicios: cada pantalla tiene el suyo.');
+  puente(1, 'El servicio usa la interfaz; el <code>new XxxDaoH2Impl()</code> está solo en su constructor.');
+}
+
+function encabezado() {
+  const cab = document.createElement('div');
+  cab.className = 'zona-cab'; cab.id = 'z-cab'; cab.dataset.zona = '1';
+  cab.style.left = '60px'; cab.style.top = '60px'; cab.style.width = (BW / ESC_CAB) + 'px';
+  cab.style.transform = `scale(${ESC_CAB})`; cab.style.transformOrigin = '0 0';
+  const linea = (tipo, txt) => {
+    const mk = tipo === 'hereda' || tipo === 'implementa' ? 'marker-end="url(#m-tri)"' : tipo === 'tiene' ? 'marker-start="url(#m-rombo)"' : tipo === 'agrega' ? 'marker-start="url(#m-rombo-h)"' : tipo === 'traduce' ? 'marker-end="url(#m-v-r)"' : tipo === 'llama' ? 'marker-end="url(#m-v-ll)"' : 'marker-end="url(#m-v)"';
+    return `<div class="li"><svg width="46" height="16"><path d="M2 8 H${tipo === 'hereda' || tipo === 'implementa' ? 32 : 40}" class="rel rel-${tipo}" ${mk}/></svg>${txt}</div>`;
+  };
+  const caja = (estilo, txt) => `<div class="li"><span class="cajita" style="${estilo}"></span>${txt}</div>`;
+  cab.innerHTML = `
+  <div class="titulo">
+    <h1>Sistema de entradas: mapa de clases</h1>
+    <p class="tesis" hidden><b>Una base escribe los pasos y deja huecos; cada hija completa lo suyo, y las que hacen menos (la venta) cuelgan un nivel más arriba.</b> Las llamadas bajan: ui → service → dao.</p>
+  </div>
+  <div class="cab-extra" hidden>
+  <div class="decis"><h3>Las cuatro decisiones (clic para ir)</h3>
+    <span data-irc="DaoH2Base"><b>1</b> <code>DaoH2Base</code>: JDBC escrito una vez</span>
+    <span data-irc="AbmService"><b>2</b> <code>AbmService</code>: el ABM escrito una vez</span>
+    <span data-irc="xService"><b>3</b> <code>traducirExcepcion()</code>: una excepción por capa</span>
+    <span data-irc="PantallaFormulario"><b>4</b> <code>PantallaListado</code> y <code>PantallaFormulario</code>: la UI en componentes</span></div>
+  <div class="leyenda" id="z-ley" style="margin-top:30px;grid-template-columns:repeat(3,auto)">
+    <div><h3>Cajas</h3>
+      ${caja('background:color-mix(in srgb,var(--ui) 15%,#fff)', 'Fondo de color: vino del ejemplo de la cátedra')}
+      ${caja('background:#fff', 'Fondo claro: lo creé yo')}
+      ${caja('border:1.2px dashed #a9a59c', 'Punteado gris: clase de Java o Swing')}
+      ${caja('background:#fff;box-shadow:5px 5px 0 -1px color-mix(in srgb,var(--ui) 12%,#fff),5px 5px 0 0 var(--ui),10px 10px 0 -1px color-mix(in srgb,var(--ui) 20%,#fff),10px 10px 0 0 var(--ui);margin-right:10px', 'Pila: varias clases con la misma forma (×N)')}<div class="li" style="margin-top:10px"><code style="color:var(--meta)">JPanel</code>&nbsp;a la derecha del nombre: la superclase de Java o Swing</div>
+      <div class="li" style="color:var(--meta)">El tipo lo dice el ícono de IntelliJ: C clase (punteada si es abstracta), I interfaz, E enum, rayo excepción</div></div>
+    <div><h3>Métodos</h3>
+      <div class="li"><code style="font-style:italic;border:1px dashed #b8b3a8;border-radius:4px;padding:0 5px">hueco()</code>abstracto: lo completa la hija</div>
+      <div class="li"><code>guardar()</code><span style="font:500 11px var(--mono);color:var(--meta)">super</span>redefine y llama a la base</div>
+      <div class="li"><code>cargarCombosDesdeLaBase()</code><span style="font:500 11px var(--mono);color:var(--meta)">vacío</span>gancho: se puede pisar</div>
+      <div class="li"><span class="bp">4</span>polimorfismo: clic y se enciende la hija</div>
+      <div class="li">${marcaA('cap')}${marcaA('foto')}adicional de la consigna, capacidad y fotos: clic y se enciende dónde está</div></div>
+    <div><h3>Relaciones</h3>
+      ${linea('hereda', 'Hereda')}${linea('implementa', 'Implementa')}${linea('tiene', 'Composición: la parte no existe sin el todo')}${linea('agrega', 'Agregación: la parte existe sola')}${linea('llama', 'Llama entre capas. De ui a service: clic en la caja. En pantalla completa, solo al clic')}${linea('crea', 'Crea')}${linea('usa', 'Usa (llamada estática)')}${linea('dominio', 'Entidad que apunta a otra (con multiplicidad)')}${linea('traduce', 'Traduce la excepción')}</div>
+  </div>
+  <p style="font:400 14px var(--sans);color:var(--meta);margin-top:12px">Clic en una caja: su familia. Rueda o pellizco: zoom. Arrastrar o flechas: mover. Doble clic: encuadrar. 0 a 6: zonas. F: pantalla completa. Esc: limpiar.</p>
+  </div>`;
+  mundo.appendChild(cab);
+}
+
+</script>
+
+<script>
+// =====================================================================
+//  LIENZO: zoom, desplazamiento, relaciones y foco
+// =====================================================================
+(function () {
+  const vista = document.getElementById('vista');
+  const capaLineas = document.getElementById('lineas');
+  const indicador = document.getElementById('zoom-val');
+  let z = 1, tx = 0, ty = 0, anim = null;
+  const ZMIN = 0.06, ZMAX = 2.5;
+  function aplicar() {
+    mundo.style.transform = `translate(${tx}px,${ty}px) scale(${z})`;
+    mundo.style.setProperty('--inv', Math.max(1, 0.7 / z).toFixed(3));
+    indicador.textContent = Math.round(z * 100) + '%';
+    const nivel = z < 0.8 ? 'lejos' : 'medio';
+    if (document.body.dataset.nivel !== nivel) document.body.dataset.nivel = nivel;
+  }
+  function zoomEn(px, py, f) {
+    const nz = Math.min(ZMAX, Math.max(ZMIN, z * f));
+    tx = px - (px - tx) * (nz / z); ty = py - (py - ty) * (nz / z); z = nz; aplicar();
+  }
+  function irA(nz, ntx, nty) {
+    cancelAnimationFrame(anim);
+    const z0 = z, x0 = tx, y0 = ty, t0 = performance.now(), D = 420;
+    const paso = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      z = z0 + (nz - z0) * e; tx = x0 + (ntx - x0) * e; ty = y0 + (nty - y0) * e; aplicar();
+      if (k < 1) anim = requestAnimationFrame(paso); };
+    anim = requestAnimationFrame(paso);
+  }
+  function encuadrar(x, y, w, h, margen = 40, animado = true) {
+    const r = vista.getBoundingClientRect();
+    const pc = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const derecha = pc ? 0 : 330, abajo = pc ? 0 : 70; // paneles visibles fuera de pantalla completa
+    const aw = r.width - derecha - 2 * margen, ah = r.height - abajo - 2 * margen;
+    const nz = Math.min(aw / w, ah / h, 1.4);
+    const ntx = margen + (aw - w * nz) / 2 - x * nz, nty = margen + (ah - h * nz) / 2 - y * nz;
+    if (animado) irA(nz, ntx, nty); else { z = nz; tx = ntx; ty = nty; aplicar(); }
+  }
+  function rect(el) { const a = el.getBoundingClientRect(), m = mundo.getBoundingClientRect(); return { x: (a.left - m.left) / z, y: (a.top - m.top) / z, w: a.width / z, h: a.height / z }; }
+  function encuadrarEl(el, m = 40) { const b = rect(el); encuadrar(b.x, b.y, b.w, b.h, m); }
+  function ajustar(animado = true) { encuadrar(0, 0, mundo.scrollWidth, mundo.scrollHeight, 30, animado); }
+  function centrarTodo(nz) {
+    const r = vista.getBoundingClientRect();
+    z = nz;
+    tx = (r.width - mundo.scrollWidth * nz) / 2;
+    ty = (r.height - mundo.scrollHeight * nz) / 2;
+    aplicar();
+  }
+
+  vista.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = vista.getBoundingClientRect();
+    const esMouse = e.deltaMode !== 0 || (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 40);
+    if (e.ctrlKey || e.metaKey || esMouse) {
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      zoomEn(e.clientX - r.left, e.clientY - r.top, Math.exp(-dy * (e.ctrlKey ? 0.012 : 0.0018)));
+    } else { tx -= e.deltaX; ty -= e.deltaY; aplicar(); }
+  }, { passive: false });
+  // Safari: gestos de pellizco
+  let gz = 1;
+  vista.addEventListener('gesturestart', e => { e.preventDefault(); gz = 1; });
+  vista.addEventListener('gesturechange', e => { e.preventDefault(); const r = vista.getBoundingClientRect(); zoomEn(e.clientX - r.left, e.clientY - r.top, e.scale / gz); gz = e.scale; });
+
+  const punteros = new Map();
+  let ultimo = null, distIni = 0, zIni = 1, movido = 0;
+  vista.addEventListener('pointerdown', e => {
+    cancelAnimationFrame(anim);
+    vista.setPointerCapture(e.pointerId);
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    vista.classList.add('arrastrando'); movido = 0;
+    if (punteros.size === 2) { const [a, b] = [...punteros.values()]; distIni = Math.hypot(a.x - b.x, a.y - b.y); zIni = z; }
+    ultimo = { x: e.clientX, y: e.clientY };
+  });
+  vista.addEventListener('pointermove', e => {
+    if (!punteros.has(e.pointerId)) return;
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (punteros.size === 2) {
+      const [a, b] = [...punteros.values()], r = vista.getBoundingClientRect();
+      zoomEn((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, (zIni * Math.hypot(a.x - b.x, a.y - b.y) / distIni) / z); movido += 10;
+    } else if (ultimo) {
+      const dx = e.clientX - ultimo.x, dy = e.clientY - ultimo.y; movido += Math.abs(dx) + Math.abs(dy);
+      tx += dx; ty += dy; aplicar(); ultimo = { x: e.clientX, y: e.clientY };
+    }
+  });
+  function soltar(e) {
+    const eraClic = punteros.size === 1 && movido < 5;
+    punteros.delete(e.pointerId);
+    if (punteros.size === 0) { vista.classList.remove('arrastrando'); ultimo = null; }
+    else { const p = [...punteros.values()][0]; ultimo = { x: p.x, y: p.y }; }
+    if (eraClic && e.type === 'pointerup') clic(e);
+  }
+  vista.addEventListener('pointerup', soltar);
+  vista.addEventListener('pointercancel', soltar);
+
+  function enPunto(e) { // el elemento real bajo el puntero (la captura lo redirige a #vista)
+    return document.elementsFromPoint(e.clientX, e.clientY).find(n => n !== vista && n !== mundo) || null;
+  }
+  function clic(e) {
+    const t = enPunto(e);
+    const bp = t && t.closest('.bp');
+    if (bp) { poli(+bp.dataset.p); return; }
+    const ba = t && t.closest('.ba');
+    if (ba) { adicional(ba.dataset.a); return; }
+    const fila = t && t.closest('.poli-tabla tr[data-p]');
+    if (fila) { poli(+fila.dataset.p); return; }
+    const c = t && t.closest('.c');
+    const irc = t && t.closest('[data-irc]');
+    if (irc) { const id = irc.dataset.irc; familia(id); encuadrarEl(cajas[id], 120); return; }
+    if (c && USOS[c.id]) { excepcion(c.id); return; }
+    if (c) { familia(c.id); return; }
+    limpiar();
+  }
+  vista.addEventListener('dblclick', e => {
+    const t = enPunto(e);
+    const c = t && t.closest('.c');
+    if (c) { encuadrarEl(c, 60); return; }
+    const zona = t && t.closest('[data-zona]');
+    if (zona) { encuadrarEl(zona, 30); return; }
+    const r = vista.getBoundingClientRect(); zoomEn(e.clientX - r.left, e.clientY - r.top, 1.8);
+  });
+
+  // ---------- relaciones ----------
+  const ESPEC = window.RELACIONES = RELACIONES;
+  function puerto(b, lado, f = .5) {
+    if (lado === 'n') return { x: b.x + b.w * f, y: b.y };
+    if (lado === 's') return { x: b.x + b.w * f, y: b.y + b.h };
+    if (lado === 'e') return { x: b.x + b.w, y: b.y + b.h * f };
+    return { x: b.x, y: b.y + b.h * f };
+  }
+  const rel = (v, p, q) => typeof v === 'string' ? (v[0] === 'q' ? q : p) + parseFloat(v.slice(1)) : v;
+  // Ruta: recta si las cajas se enfrentan; si no, ortogonal con el codo a mitad de camino.
+  function trazar(r) {
+    const A = rect(cajas[r.de]), B = rect(cajas[r.a]);
+    const vS = r.sale === 'n' || r.sale === 's', vE = r.entra === 'n' || r.entra === 's';
+    const libre = r.fs == null && r.fe == null && !r.via;
+    // Peine: varias hijas de la misma base comparten una barra y entran por el centro.
+    if (libre && r.tipo === 'hereda' && r.sale === 'n' && r.entra === 's') {
+      const hermanas = ESPEC.filter(o => o.tipo === 'hereda' && o.a === r.a && o.sale === 'n' && o.entra === 's' && !o.via);
+      if (hermanas.length > 1) {
+        const qx = B.x + B.w / 2, qy = B.y + B.h;
+        const topMin = Math.min(...hermanas.map(o => rect(cajas[o.de]).y));
+        const barra = qy + (topMin - qy) / 2;
+        const px = qx >= A.x + 14 && qx <= A.x + A.w - 14 ? qx : A.x + A.w / 2;
+        const pts = [{ x: px, y: A.y }];
+        if (Math.abs(px - qx) > .5) pts.push({ x: px, y: barra }, { x: qx, y: barra });
+        pts.push({ x: qx, y: qy });
+        return pts;
+      }
+    }
+    if (libre && vS && vE && r.sale !== r.entra) {
+      const x0 = Math.max(A.x, B.x) + 14, x1 = Math.min(A.x + A.w, B.x + B.w) - 14;
+      if (x1 >= x0) {
+        const ca = A.x + A.w / 2, cb = B.x + B.w / 2;
+        const x = cb >= x0 && cb <= x1 ? cb : ca >= x0 && ca <= x1 ? ca : (x0 + x1) / 2;
+        return [puertoEn(A, r.sale, x), puertoEn(B, r.entra, x)];
+      }
+    }
+    if (libre && !vS && !vE && r.sale !== r.entra) {
+      const y0 = Math.max(A.y, B.y) + 14, y1 = Math.min(A.y + A.h, B.y + B.h) - 14;
+      if (y1 >= y0) {
+        const y = Math.min(y1, Math.max(y0, (y0 + Math.min(y1, y0 + 160)) / 2));
+        return [puertoEn(A, r.sale, y), puertoEn(B, r.entra, y)];
+      }
+    }
+    const p = puerto(A, r.sale, r.fs ?? .5), q = puerto(B, r.entra, r.fe ?? .5);
+    const via = (r.via || []).map(v => v.y === 'bus' ? { y: Math.max(...r.bus.map(id => { const b = rect(cajas[id]); return b.y + b.h; })) + 44 }
+      : typeof v.y === 'string' && v.y[0] === 'G' ? { y: BANDAS[+v.y[1]]._fin + parseFloat(v.y.slice(3)) } : v);
+    return ruta(p, q, r.sale, r.entra, via);
+  }
+  function puertoEn(b, lado, c) {
+    if (lado === 'n') return { x: c, y: b.y };
+    if (lado === 's') return { x: c, y: b.y + b.h };
+    if (lado === 'e') return { x: b.x + b.w, y: c };
+    return { x: b.x, y: c };
+  }
+  function ruta(p, q, sale, entra, via) {
+    const pts = [p], vE = entra === 'n' || entra === 's', vS = sale === 'n' || sale === 's';
+    if (via && via.length) {
+      let cur = p;
+      for (const v of via) {
+        const n = { x: v.x !== undefined ? rel(v.x, p.x, q.x) : cur.x, y: v.y !== undefined ? rel(v.y, p.y, q.y) : cur.y };
+        pts.push(n); cur = n;
+      }
+      pts.push(vE ? { x: q.x, y: cur.y } : { x: cur.x, y: q.y });
+    } else if (vS && vE) { const my = (p.y + q.y) / 2; if (Math.abs(p.x - q.x) > .5) pts.push({ x: p.x, y: my }, { x: q.x, y: my }); }
+    else if (!vS && !vE) { const mx = (p.x + q.x) / 2; if (Math.abs(p.y - q.y) > .5) pts.push({ x: mx, y: p.y }, { x: mx, y: q.y }); }
+    else if (vS) pts.push({ x: p.x, y: q.y });
+    else pts.push({ x: q.x, y: p.y });
+    pts.push(q);
+    return pts.filter((t, i) => i === 0 || Math.abs(t.x - pts[i - 1].x) > .5 || Math.abs(t.y - pts[i - 1].y) > .5);
+  }
+  // Salto: semicírculo donde un tramo horizontal pasa por encima de una línea vertical ajena.
+  const R_SALTO = 7;
+  function saltos(r) {
+    const out = [];
+    if (!r.salto) return out;
+    const verticales = [];
+    ESPEC.forEach(o => { if (o !== r && !o._demanda && o._pts) o._pts.forEach((t, i) => { if (i && Math.abs(t.x - o._pts[i - 1].x) < .5) verticales.push({ x: t.x, y0: Math.min(t.y, o._pts[i - 1].y), y1: Math.max(t.y, o._pts[i - 1].y) }); }); });
+    for (let k = 1; k < r._pts.length; k++) {
+      const a = r._pts[k - 1], b = r._pts[k];
+      if (Math.abs(a.y - b.y) > .5) continue;
+      const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+      const xs = [...new Set(verticales.filter(v => v.x > x0 + 14 && v.x < x1 - 14 && a.y > v.y0 + .5 && a.y < v.y1 - .5).map(v => v.x))];
+      xs.sort((m, n) => (b.x > a.x ? m - n : n - m)).forEach(x => out.push({ k, x, y: a.y, dir: Math.sign(b.x - a.x) }));
+    }
+    return out;
+  }
+  function camino(pts, hops = []) {
+    let d = `M${pts[0].x},${pts[0].y}`;
+    const tramo = k => hops.filter(h => h.k === k).forEach(h => {
+      d += ` L${h.x - h.dir * R_SALTO},${h.y} A${R_SALTO},${R_SALTO} 0 0 ${h.dir > 0 ? 1 : 0} ${h.x + h.dir * R_SALTO},${h.y}`;
+    });
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+      const l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y), r = Math.min(10, l1 / 2, l2 / 2);
+      tramo(i);
+      d += ` L${b.x - (b.x - a.x) / l1 * r},${b.y - (b.y - a.y) / l1 * r} Q${b.x},${b.y} ${b.x + (c.x - b.x) / l2 * r},${b.y + (c.y - b.y) / l2 * r}`;
+    }
+    tramo(pts.length - 1);
+    const u = pts[pts.length - 1]; return d + ` L${u.x},${u.y}`;
+  }
+  const MARCAS = { hereda: ['', 'm-tri'], implementa: ['', 'm-tri'], tiene: ['m-rombo', ''], agrega: ['m-rombo-h', ''], llama: ['', 'm-v-ll'], crea: ['', 'm-v'], usa: ['', 'm-v'], traduce: ['', 'm-v-r'], dominio: ['', 'm-v'] };
+  function dibujar() {
+    const W_ = mundo.scrollWidth, H_ = mundo.scrollHeight;
+    capaLineas.setAttribute('width', W_); capaLineas.setAttribute('height', H_);
+    const g = capaLineas.querySelector('#trazos'); g.innerHTML = '';
+    const capaRot = document.getElementById('rotulos'); capaRot.innerHTML = '';
+    ESPEC.forEach(r => {
+      if (cajas[r.de] && cajas[r.a]) { r._pts = trazar(r); r._demanda = r.tipo === 'llama' && POS[r.de] && POS[r.de].b === 'ui'; }
+    });
+    ESPEC.forEach(r => {
+      if (!cajas[r.de] || !cajas[r.a]) { console.warn('falta', r.de, r.a); return; }
+      const pts = r._pts;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', camino(pts, saltos(r)));
+      r._demanda = r.tipo === 'llama' && POS[r.de] && POS[r.de].b === 'ui';
+      path.setAttribute('class', `rel rel-${r.tipo}${r._demanda ? ' demanda' : ''}`);
+      const [ms, me] = MARCAS[r.tipo];
+      if (ms) path.setAttribute('marker-start', `url(#${ms})`);
+      if (me) path.setAttribute('marker-end', `url(#${me})`);
+      g.appendChild(path); r._el = path;
+      if (r.rot) {
+        let bi = 1, best = 0;
+        for (let k = 1; k < pts.length; k++) { const Lg = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); if (Lg > best) { best = Lg; bi = k; } }
+        if (r.pos > 1) bi = 1;
+        const a = pts[bi - 1], b = pts[bi], Lg = Math.hypot(b.x - a.x, b.y - a.y);
+        const t = r.pos > 1 ? r.pos / Lg : (r.pos ?? .5);
+        const s = document.createElement('span'); s.className = `rot rot-${r.tipo}${r._demanda ? ' demanda' : ''}`; s.innerHTML = r.rot;
+        s.style.left = (a.x + (b.x - a.x) * t) + 'px'; s.style.top = (a.y + (b.y - a.y) * t) + 'px';
+        capaRot.appendChild(s); r._rot = s;
+      }
+    });
+  }
+
+  // Verificador: líneas que atraviesan cajas, líneas que se pisan, rótulos encima de cajas y cruces.
+  function chequear() {
+    const B = Object.entries(cajas).map(([id, el]) => ({ id, ...rect(el) }));
+    const segs = [];
+    ESPEC.filter(r => !r._demanda).forEach(r => (r._pts || []).forEach((p, i) => { if (i) segs.push({ r, a: r._pts[i - 1], b: p }); }));
+    const atraviesan = [], pisan = [], rotulos = [];
+    let cruces = 0;
+    const M = 3;
+    for (const s of segs) {
+      const x0 = Math.min(s.a.x, s.b.x), x1 = Math.max(s.a.x, s.b.x), y0 = Math.min(s.a.y, s.b.y), y1 = Math.max(s.a.y, s.b.y);
+      for (const b of B) {
+        if (b.id === s.r.de || b.id === s.r.a) continue;
+        if (x1 > b.x + M && x0 < b.x + b.w - M && y1 > b.y + M && y0 < b.y + b.h - M) atraviesan.push(`${s.r.de} → ${s.r.a} atraviesa ${b.id}`);
+      }
+    }
+    const mismoArbol = (r1, r2) => (r1.a === r2.a && r1.tipo === r2.tipo) || (r1.de === r2.de && r1.tipo === r2.tipo);
+    for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const s = segs[i], t = segs[j];
+      if (s.r === t.r || mismoArbol(s.r, t.r)) continue;
+      const sv = Math.abs(s.a.x - s.b.x) < .5, tv = Math.abs(t.a.x - t.b.x) < .5;
+      if (sv === tv) {
+        const c1 = sv ? s.a.x : s.a.y, c2 = sv ? t.a.x : t.a.y;
+        if (Math.abs(c1 - c2) > 4) continue;
+        const [a0, a1] = sv ? [Math.min(s.a.y, s.b.y), Math.max(s.a.y, s.b.y)] : [Math.min(s.a.x, s.b.x), Math.max(s.a.x, s.b.x)];
+        const [b0, b1] = sv ? [Math.min(t.a.y, t.b.y), Math.max(t.a.y, t.b.y)] : [Math.min(t.a.x, t.b.x), Math.max(t.a.x, t.b.x)];
+        if (Math.min(a1, b1) - Math.max(a0, b0) > 4) pisan.push(`${s.r.de} → ${s.r.a} pisa a ${t.r.de} → ${t.r.a}`);
+      } else {
+        const v = sv ? s : t, h = sv ? t : s;
+        const x = v.a.x, y = h.a.y;
+        if (x > Math.min(h.a.x, h.b.x) + 1 && x < Math.max(h.a.x, h.b.x) - 1 && y > Math.min(v.a.y, v.b.y) + 1 && y < Math.max(v.a.y, v.b.y) - 1) cruces++;
+      }
+    }
+    ESPEC.forEach(r => {
+      if (!r._rot) return; const q = rect(r._rot);
+      for (const b of B) if (q.x + q.w > b.x && q.x < b.x + b.w && q.y + q.h > b.y && q.y < b.y + b.h) rotulos.push(`rótulo de ${r.de} → ${r.a} sobre ${b.id}`);
+    });
+    const rots = ESPEC.filter(r => r._rot).map(r => ({ r, q: rect(r._rot) }));
+    for (let i = 0; i < rots.length; i++) for (let j = i + 1; j < rots.length; j++) {
+      const a = rots[i].q, b = rots[j].q;
+      if (a.x + a.w > b.x && a.x < b.x + b.w && a.y + a.h > b.y && a.y < b.y + b.h) rotulos.push(`rótulos ${rots[i].r.de} → ${rots[i].r.a} y ${rots[j].r.de} → ${rots[j].r.a} se tocan`);
+    }
+    const codos = ESPEC.reduce((n, r) => n + Math.max(0, (r._pts || []).length - 2), 0);
+    return { atraviesan, pisan, rotulos, cruces, codos, lineas: ESPEC.length };
+  }
+
+  // ---------- foco: familia de una clase ----------
+  function limpiar() {
+    document.body.classList.remove('foco');
+    document.querySelectorAll('.enfoco').forEach(n => n.classList.remove('enfoco'));
+    document.querySelectorAll('.poli-vivo').forEach(n => n.classList.remove('poli-vivo'));
+    document.querySelectorAll('.bp.vivo, .ba.vivo').forEach(n => n.classList.remove('vivo'));
+    document.querySelectorAll('.ad-vivo').forEach(n => n.classList.remove('ad-vivo'));
+  }
+  // Un adicional: se encienden sus filas y cabeceras, y las cajas que tienen o llaman a las marcadas.
+  function adicional(k) {
+    limpiar();
+    const marcas = [...document.querySelectorAll(`.c [data-al="${k}"]`)];
+    marcas.forEach(f => f.classList.add('ad-vivo'));
+    document.querySelectorAll(`.c .ba[data-a="${k}"]`).forEach(b => b.classList.add('vivo'));
+    const ids = new Set(marcas.map(f => f.closest('.c').id));
+    for (const r of ESPEC) if ((r.tipo === 'tiene' || r.tipo === 'agrega' || r.tipo === 'llama') && ids.has(r.a) && !ids.has(r.de) && cajas[r.a].querySelector('.cab[data-al]')) ids.add(r.de);
+    const rels = ESPEC.filter(r => ['hereda', 'implementa', 'tiene', 'agrega', 'llama'].includes(r.tipo) && ids.has(r.de) && ids.has(r.a));
+    encender([...ids], rels);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    ids.forEach(id => { const b = rect(cajas[id]); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
+    encuadrar(x0, y0, x1 - x0, y1 - y0, 60);
+  }
+  function encender(ids, rels) {
+    document.body.classList.add('foco');
+    ids.forEach(id => cajas[id] && cajas[id].classList.add('enfoco'));
+    rels.forEach(r => { r._el && r._el.classList.add('enfoco'); r._rot && r._rot.classList.add('enfoco'); });
+  }
+  function familia(id) {
+    limpiar();
+    const jer = r => r.tipo === 'hereda' || r.tipo === 'implementa';
+    const ids = new Set([id]), rels = new Set();
+    // ancestros
+    const subir = n => ESPEC.filter(r => jer(r) && r.de === n).forEach(r => { rels.add(r); if (!ids.has(r.a)) { ids.add(r.a); subir(r.a); } });
+    const bajar = n => ESPEC.filter(r => jer(r) && r.a === n).forEach(r => { rels.add(r); if (!ids.has(r.de)) { ids.add(r.de); bajar(r.de); } });
+    subir(id); bajar(id);
+    // relaciones directas no jerárquicas
+    ESPEC.filter(r => !jer(r) && (r.de === id || r.a === id)).forEach(r => { rels.add(r); ids.add(r.de); ids.add(r.a); });
+    encender([...ids], [...rels]);
+  }
+  // Una excepción: su jerarquía y las cajas que la usan.
+  function excepcion(id) {
+    familia(id);
+    const ids = [id, ...USOS[id]];
+    encender(USOS[id], []);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    ids.forEach(k => { const b = rect(cajas[k]); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
+    encuadrar(x0, y0, x1 - x0, y1 - y0, 60);
+  }
+  function poli(n) {
+    limpiar();
+    const filas = [...document.querySelectorAll(`.c [data-pl~="${n}"]`)];
+    const ids = new Set(filas.map(b => b.closest('.c').id));
+    filas.forEach(f => f.classList.add('poli-vivo'));
+    document.querySelectorAll(`.c .bp[data-p="${n}"]`).forEach(b => b.classList.add('vivo'));
+    const padres = id => ESPEC.filter(r => (r.tipo === 'hereda' || r.tipo === 'implementa') && r.de === id).map(r => r.a);
+    for (const id of [...ids]) {
+      const camino = (k, vis) => { for (const p of padres(k)) { if (ids.has(p)) vis.forEach(v => ids.add(v)); else camino(p, [...vis, p]); } };
+      camino(id, []);
+    }
+    const rels = ESPEC.filter(r => (r.tipo === 'hereda' || r.tipo === 'implementa' || r.tipo === 'tiene' || r.tipo === 'agrega') && ids.has(r.de) && ids.has(r.a));
+    encender([...ids], rels);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    ids.forEach(id => { const b = rect(cajas[id]); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
+    encuadrar(x0, y0, x1 - x0, y1 - y0, 60);
+  }
+
+  // ---------- controles ----------
+  const raiz = document.documentElement;
+  const enPC = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const puedePC = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+  function alternarPC() { if (enPC()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz); }
+  const bPC = document.getElementById('b-pc'); if (!puedePC) bPC.hidden = true;
+  bPC.addEventListener('click', alternarPC);
+  const centro = f => { const r = vista.getBoundingClientRect(); zoomEn(r.width / 2, r.height / 2, f); };
+  document.getElementById('b-mas').addEventListener('click', () => centro(1.25));
+  document.getElementById('b-menos').addEventListener('click', () => centro(0.8));
+  document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.ir === 'z-todo') ajustar(); else encuadrarEl(document.getElementById(b.dataset.ir), 30);
+  }));
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') alternarPC();
+    else if (k === '+' || k === '=') centro(1.25);
+    else if (k === '-') centro(0.8);
+    else if (k === 'escape') limpiar();
+    else if (k === 'arrowleft') { tx += 120; aplicar(); } else if (k === 'arrowright') { tx -= 120; aplicar(); }
+    else if (k === 'arrowup') { ty += 120; aplicar(); } else if (k === 'arrowdown') { ty -= 120; aplicar(); }
+    else if (/^[0-9]$/.test(k)) { const b = document.querySelector(`[data-tecla="${k}"]`); if (b) b.click(); }
+    else return;
+    e.preventDefault();
+  });
+
+  function iniciar() {
+    encabezado();
+    layout(60 + document.getElementById('z-cab').getBoundingClientRect().height + 120);
+    zonas();
+    dibujar();
+    centrarTodo(0.32);
+    const ch = chequear(); window.__chequeo = ch;
+    console.info('chequeo', JSON.stringify(ch));
+  }
+  window.mapa = { chequear, dibujar, ajustar, familia, poli, adicional, excepcion, limpiar, encuadrar, encuadrarEl: id => encuadrarEl(document.getElementById(id), 40) };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(iniciar);
+})();
+</script>
+<a href="../../../../index.html#laboratorio-i" aria-label="Volver al índice" style="position:fixed;z-index:2147483647;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(28,35,48,.88);color:#fff;font:600 15px/1 -apple-system,system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)">&#8592; Índice</a></body>
+</html>
