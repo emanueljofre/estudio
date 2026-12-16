@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guion de la defensa: TP integrador de Laboratorio I · Laboratorio I</title>
+<script>try{if(localStorage.getItem('manual-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101214;--surface:#171a1e;--surface2:#1d2126;--line:#2b3037;--ink:#e9e6e0;--ink-soft:#c9c5bd;--meta:#a4a096;--formal:#8ab8dd;--formal-dim:rgba(138,184,221,.09);--exam:#dcaa4e;--exam-dim:rgba(220,170,78,.08);--ok:#7cc7a5;
+--serif:'Source Serif 4',Georgia,serif;--sans:'Inter',-apple-system,system-ui,sans-serif;--mono:'IBM Plex Mono','SF Mono',ui-monospace,monospace}
+html[data-theme="light"]{color-scheme:light;--bg:#fff;--surface:#f7f5f1;--surface2:#efede8;--line:#c8c5be;--ink:#1c1b18;--ink-soft:#3c3a35;--meta:#6c685f;--formal:#295d86;--formal-dim:#eef4f9;--exam:#8a6414;--exam-dim:#faf4e6;--ok:#2a7553}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--serif);-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:3rem 1.4rem 5rem}
+header .kicker{font:600 11.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--meta)}
+h1{font:700 2.2rem/1.15 var(--sans);margin:.6rem 0 1.2rem;letter-spacing:-.01em}
+h2{font:600 1.35rem/1.3 var(--sans);margin:2.6rem 0 .8rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+h3{font:600 1.05rem/1.3 var(--sans);margin:1.8rem 0 .6rem;color:var(--ink-soft)}
+p{margin:.6rem 0}
+a{color:var(--formal)}
+strong{font-weight:600}
+code{font:500 .86em var(--mono);background:var(--surface2);padding:.08em .32em;border-radius:4px}
+ol,ul{padding-left:1.4rem}
+li{margin:.45rem 0}
+ol > li ul{margin:.4rem 0 .1rem;padding-left:1.3rem;list-style-position:outside}
+ol > li ul li{margin:.2rem 0}
+ul > li ol{margin:.4rem 0}
+ul > li ol > li{padding:.35rem .7rem}
+li::marker{color:var(--meta);font-family:var(--sans)}
+ol > li{padding:.55rem .8rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;list-style-position:inside;padding-left:.9rem}
+ol{padding-left:0}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.94rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+th{font:600 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--meta);background:var(--surface2)}
+.dos-col{width:min(1180px,calc(100vw - 2.8rem));position:relative;left:50%;transform:translateX(-50%);table-layout:fixed}
+.dos-col td{width:50%}
+.dos-col td>p:first-child{margin-top:.2rem}
+.dos-col ul{margin:.3rem 0;padding-left:1.2rem}
+@media (max-width:760px){.dos-col,.dos-col tbody,.dos-col tr,.dos-col td{display:block;width:100%;left:0;transform:none}.dos-col thead{display:none}.dos-col td+td{border-top:0;background:var(--surface)}}
+hr.corte{border:0;border-top:2px dashed var(--exam);margin:3rem 0 0}
+hr.corte + h2{border-top:0;color:var(--exam)}
+ul.task-list,ul:has(> li > input[type=checkbox]){list-style:none;padding-left:0}
+li > input[type=checkbox]{margin-right:.6rem;transform:scale(1.2);accent-color:var(--ok)}
+li:has(> input:checked){color:var(--meta);text-decoration:line-through}
+.mode{position:fixed;top:14px;right:14px;font:500 12px var(--sans);background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.4rem .8rem;cursor:pointer}
+@media print{.mode{display:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<button class="mode" id="mode" type="button">Claro / oscuro</button>
+<main>
+<header><div class="kicker">Laboratorio I · Final 04/12/2026</div><h1>Guion de la defensa: TP integrador de Laboratorio I</h1></header>
+
+<ul>
+<li>Exposición: <strong>12 a 13 min</strong>; el resto, sus preguntas.</li>
+<li><strong>Pantallas = qué se ve; mapa = cómo está armado; código = cómo corre.</strong></li>
+<li>Si una idea vuelve: «esto es lo que vimos en el mapa».</li>
+</ul>
+<h2 id="apertura-min-0-a-1">Apertura (min 0 a 1)</h2>
+<ul>
+<li>Sistema de venta de entradas, dos roles: admin y vendedor.</li>
+<li>«En la devolución del parcial me dijiste: <code>DaoH2Base</code> bien, pensá la UI en componentes. Eso hice.»</li>
+<li>Cuatro decisiones:
+<ol type="1">
+<li><strong>UI = 4 clases base de pantallas</strong>, en dos niveles → ningún botón copiado.</li>
+<li><strong>Todo el JDBC en <code>DaoH2Base</code></strong> → cada DAO solo pone SQL y cómo arma el objeto.</li>
+<li><strong>Una excepción propia por capa</strong>, chequeadas → suben hasta el cartel.</li>
+<li><strong>Solo <code>PanelManager</code> navega</strong> → ninguna pantalla conoce a otra.</li>
+</ol></li>
+</ul>
+<h2 id="parte-1-pantallas-y-su-lugar-en-el-mapa-min-1-a-5">Parte 1. Pantallas y su lugar en el mapa (min 1 a 5)</h2>
+<ul>
+<li>App y mapa abiertos; Cmd+Tab entre los dos.</li>
+<li>Mapa en pantalla completa, siempre en la capa ui. Sin cargar datos en la app.</li>
+</ul>
+<table class="dos-col">
+<thead><tr><th>En la app: qué se ve</th><th>En el mapa (capa ui): cómo está armado</th></tr></thead>
+<tbody>
+<tr><td>
+
+<p><strong>1. Login y menús</strong></p>
+<ul>
+<li>Al entrar, menú y pantalla de inicio según el rol: admin → Espectáculos, vendedor → Ventas.</li>
+<li>Rol = <code>enum TipoUsuario</code>: solo <code>ADMIN</code> y <code>VENDEDOR</code>.</li>
+<li><strong>¿Por qué enum?</strong> El programa decide con el rol → valores fijos, no hay rol mal escrito (con <code>String</code> sí).</li>
+<li><strong>¿Por qué no subclases de Usuario?</strong> El usuario se comporta igual; cambia qué le deja hacer el sistema (<code>PanelManager</code>, <code>VentaService</code>).</li>
+</ul>
+</td><td>
+
+<ul>
+<li>Primera vez: «Un mapa que armé para explicar la arquitectura y las decisiones de forma simple. Después lo vemos en el código.»</li>
+<li><code>PanelManager</code>: el único que cambia de pantalla. <code>iniciarSesion</code> elige menú e inicio.</li>
+<li>Menús: dos hijas de <code>BarraMenu</code> → donde sí cambia el comportamiento, herencia.</li>
+</ul>
+</td></tr>
+<tr><td>
+
+<p><strong>2. Un listado y un formulario ABM</strong> (Espectáculos)</p>
+<ul>
+<li>Las 4 entidades se ven y se usan igual.</li>
+<li>Listado: Nuevo, Editar y Borrar abajo, en todas las entidades.</li>
+<li>Formulario: Aceptar y Cancelar abajo, en todas.</li>
+<li>Mismo formulario para alta y edición.</li>
+</ul>
+</td><td>
+
+<ul>
+<li>4 bases de pantallas, dos niveles: <code>PantallaFormulario</code> y <code>PantallaListado</code> → sus versiones Abm.</li>
+<li>ABM = hijos del nivel Abm.</li>
+<li>Nuevo lo pone <code>PantallaListado</code>; Editar y Borrar, <code>PantallaListadoAbm</code>.</li>
+<li>Persona, foto, combo de recintos → componentes: composición (cada formulario crea el suyo, privado; no tienen sentido fuera de él).</li>
+</ul>
+</td></tr>
+<tr><td>
+
+<p><strong>3. Venta</strong></p>
+<ul>
+<li>Sin Editar ni Borrar, a propósito → una venta no se modifica.</li>
+</ul>
+</td><td>
+
+<ul>
+<li>Venta = hija del nivel base → hereda Nuevo, no Editar ni Borrar.</li>
+</ul>
+</td></tr>
+<tr><td>
+
+<p><strong>4. Reporte</strong></p>
+<ul>
+<li>Total vendido por espectáculo y ubicación, en un rango de fechas.</li>
+</ul>
+</td><td>
+
+<ul>
+<li>Sin mapa.</li>
+</ul>
+</td></tr>
+</tbody>
+</table>
+
+<p><strong>Puente:</strong> «Eso es lo que se ve. Ahora bajo por las capas que no se ven.»</p>
+<h2 id="parte-2-mapa-las-capas-de-abajo-min-5-a-7">Parte 2. Mapa: las capas de abajo (min 5 a 7)</h2>
+<ol type="1">
+<li><strong>Servicio</strong>
+<ul>
+<li><code>AbmService&lt;T&gt;</code> genérico → el ABM escrito una vez.</li>
+<li>Reglas de negocio: <code>VentaService</code>, <code>UsuarioService</code>.</li>
+</ul></li>
+<li><strong>DAO</strong>
+<ul>
+<li>El servicio usa la interfaz <code>Dao&lt;T&gt;</code>.</li>
+<li>JDBC en <code>DaoH2Base&lt;T&gt;</code> → cada DAO: SQL + cómo arma el objeto.</li>
+</ul></li>
+<li><strong>Excepciones</strong>
+<ul>
+<li>Una familia por capa, chequeadas.</li>
+<li>La UI nunca ve una <code>SQLException</code>.</li>
+</ul></li>
+<li><strong>Entidades</strong> (el diagrama entregado)
+<ul>
+<li><code>Usuario</code> tiene una <code>Persona</code> → agregación: la persona existe sola (el comprador es una <code>Persona</code> sin usuario).</li>
+<li>Promoción = interfaz + <code>SinPromocion</code> cuando no hay.</li>
+<li>Venta guarda el precio cobrado → el reporte no cambia si cambia el precio.</li>
+</ul></li>
+</ol>
+<p><strong>Puente:</strong> «Ahora lo sigo en el código: creo un espectáculo y lo vendo.»</p>
+<h2 id="parte-3-código-crear-un-espectáculo-y-venderlo-min-7-a-13">Parte 3. Código: crear un espectáculo y venderlo (min 7 a 13)</h2>
+<p><strong>Alta de espectáculo</strong></p>
+<ol type="1">
+<li><strong><code>PantallaFormulario.armar</code></strong>
+<ul>
+<li>Único listener de Aceptar (clase anónima).</li>
+<li>Llama a <code>guardar()</code> → polimorfismo: corre el de <code>PantallaFormularioAbm</code>.</li>
+</ul></li>
+<li><strong><code>PantallaFormularioAbm.guardar</code> → <code>super.guardar()</code></strong>
+<ul>
+<li>Sin nada en edición → alta.</li>
+<li>El padre fija el orden: <code>nuevoObjeto</code>, <code>copiarCamposA</code>, <code>crear</code>.</li>
+<li>Abstractos → cada formulario los sobrescribe.</li>
+</ul></li>
+<li><strong><code>AbmService.crear</code></strong>
+<ul>
+<li>Atributo <code>Dao&lt;T&gt;</code> (interfaz) → no sabe qué DAO tiene, corre el que corresponde.</li>
+</ul></li>
+<li><strong><code>DaoH2Base.insertar</code></strong>
+<ul>
+<li><code>PreparedStatement</code> con <code>?</code>, commit, rollback, cierre en <code>finally</code>.</li>
+<li>El DAO de espectáculo solo pasó SQL y valores.</li>
+</ul></li>
+</ol>
+<p><strong>Camino de error</strong></p>
+<ul>
+<li>Nombre + fecha repetidos → base (23505) → <code>ObjetoDuplicadoException</code> → servicio → <code>ServiceException</code> → <code>catch</code> de <code>PantallaFormulario</code> → cartel.</li>
+<li>Chequeadas → cada capa las trata o las declara.</li>
+</ul>
+<p><strong>Venta</strong></p>
+<ol start="5" type="1">
+<li><strong><code>VentaService.vender</code></strong>
+<ul>
+<li>Reglas: es vendedor (enum), ubicación del recinto (<code>Recinto.equals</code>), hay lugar (ventas vs. capacidad).</li>
+<li>Sin lugar → <code>SinCapacidadException</code>.</li>
+</ul></li>
+<li><strong><code>getPromocion().aplicarA(precio, hora)</code></strong>
+<ul>
+<li>Sin promoción → <code>SinPromocion</code> devuelve el precio igual.</li>
+<li>Polimorfismo sin <code>if</code>.</li>
+</ul></li>
+</ol>
+<p><strong>Demo opcional (1 min):</strong> venta en ubicación llena → <code>SinCapacidadException</code> hereda de <code>ServiceException</code> → mismo <code>catch</code>.</p>
+<p><strong>Cierre</strong></p>
+<ul>
+<li>Cada cosa escrita una vez; las clases concretas solo dicen lo que las diferencia.</li>
+<li>Entidad nueva = clases que extienden las bases, sin botones ni JDBC nuevos.</li>
+</ul>
+<hr class="corte" />
+<h2 id="anexo-solo-si-pregunta">Anexo: solo si pregunta</h2>
+<p>No se dice en la exposición.</p>
+<h3 id="teoría-relacionar-dos-conceptos">Teoría: relacionar dos conceptos</h3>
+<table>
+<thead>
+<tr>
+<th>Par</th>
+<th>Dónde mostrarlo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Herencia y agregación</td>
+<td>Herencia: formularios ← <code>PantallaFormulario</code> («es un»). Agregación: <code>Usuario</code> → <code>Persona</code>, <code>Venta</code> → <code>Espectaculo</code> («tiene un», la parte existe sola)</td>
+</tr>
+<tr>
+<td>Agregación y composición</td>
+<td>Criterio: ¿la parte tiene sentido sin el todo? Sí → agregación (<code>Usuario</code> → <code>Persona</code>); no → composición (formularios → <code>CamposPersonaPanel</code>, <code>CampoFotoPanel</code>, <code>ComboRecinto</code>)</td>
+</tr>
+<tr>
+<td>Clase abstracta e interfaz</td>
+<td><code>DaoH2Base</code> (código común) vs. <code>Dao&lt;T&gt;</code> (contrato); <code>Promocion</code></td>
+</tr>
+<tr>
+<td>Polimorfismo y sobrescritura</td>
+<td><code>guardar()</code> en el listener; <code>BarraMenu</code> y sus hijas; <code>aplicarA</code></td>
+</tr>
+<tr>
+<td>Chequeadas y no chequeadas</td>
+<td>Las propias son chequeadas (errores esperables) → cada capa obligada a tratarlas. <code>NumberFormatException</code> y <code>DateTimeParseException</code> (no chequeadas) → el formulario las convierte en <code>ValidacionException</code></td>
+</tr>
+<tr>
+<td><code>finally</code> y try-with-resources</td>
+<td><code>finally</code> como en clase; el otro cierra solo lo declarado en el <code>try</code></td>
+</tr>
+<tr>
+<td><code>equals</code> y colecciones</td>
+<td><code>Recinto.equals</code> en <code>VentaService.validar</code> y en el combo; sin él compara referencias</td>
+</tr>
+<tr>
+<td>Genéricos y reuso</td>
+<td><code>Dao&lt;T&gt;</code>, <code>DaoH2Base&lt;T&gt;</code>, <code>AbmService&lt;T&gt;</code>, <code>ModeloTabla&lt;T&gt;</code>; reporte con <code>DaoH2Base&lt;LineaReporte&gt;</code></td>
+</tr>
+<tr>
+<td>Sobrecarga de constructores</td>
+<td><code>EspectaculoService</code>: dos, encadenados con <code>this(...)</code>, para pasarle otro DAO</td>
+</tr>
+</tbody>
+</table>
+<h3 id="qué-pasa-si-agregás-x">«¿Qué pasa si agregás X?»</h3>
+<table>
+<thead>
+<tr>
+<th>Si agrego</th>
+<th>Toco</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Una entidad (Artista)</td>
+<td>Clases que extienden: DAO, servicio, listado, formulario, modelo de tabla. Métodos en <code>PanelManager</code> + ítem de menú</td>
+</tr>
+<tr>
+<td>Un botón en todos los formularios</td>
+<td>Solo <code>PantallaFormulario.armar</code></td>
+</tr>
+<tr>
+<td>Otra base de datos</td>
+<td><code>DBManager</code> + códigos de error de <code>DaoH2Base</code>; la UI no se entera</td>
+</tr>
+<tr>
+<td>Otra promoción</td>
+<td>Clase que implementa <code>Promocion</code> + atributo de <code>Espectaculo</code> (hoy <code>PromocionPorHora</code>) y sus columnas</td>
+</tr>
+<tr>
+<td>Un rol</td>
+<td>Valor en el enum + hija de <code>BarraMenu</code> + rama en <code>PanelManager.iniciarSesion</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="si-toca-un-punto-flojo-no-ofrecerlos">Si toca un punto flojo (no ofrecerlos)</h3>
+<p>Fórmula: «lo sé, y lo arreglaría así».</p>
+<ul>
+<li><strong>¿<code>Usuario</code> y <code>Persona</code> es composición?</strong> No: la persona tiene sentido sola (el comprador es una <code>Persona</code> sin usuario). Que el servicio la borre con el usuario es persistencia, no el modelo.</li>
+<li><strong>¿Por qué los componentes no son clase interna?</strong> Se reusan en dos formularios; cada uno crea su instancia privada, así que la relación sigue siendo fuerte.</li>
+<li><strong>¿Servicio pasamanos?</strong> Traduce errores, tiene las reglas, desacopla la UI de la base.</li>
+<li><strong>¿El admin puede vender?</strong> La UI no lo ofrece; el servicio lo valida igual.</li>
+<li><strong>Venta y persona en dos inserts.</strong> Puede quedar una persona sola, o venderse dos veces el último lugar → transacción con una conexión compartida.</li>
+<li><strong><code>PreparedStatement</code> y <code>ResultSet</code> sin <code>close</code>.</strong> Se cierran con la conexión en el <code>finally</code>.</li>
+<li><strong><code>System.err</code> en <code>cerrar()</code> y <code>deshacer()</code>.</strong> Solo si falla el cierre; la excepción original igual sube.</li>
+<li><strong><code>iniciarSesion</code> pregunta el rol dos veces.</strong> Un solo <code>if</code>, o que cada <code>BarraMenu</code> sepa su pantalla de inicio → polimorfismo.</li>
+<li><strong><code>VentaDao</code> no extiende <code>Dao&lt;T&gt;</code>.</strong> No se modifica ni se borra → no heredo lo que no hago.</li>
+<li><strong><code>catch</code> ordenados.</strong> <code>UsuarioService.autenticar</code>: <code>ObjetoNoEncontradoException</code> antes que <code>DaoException</code>.</li>
+<li><strong>No dictado:</strong> <code>enum</code> (valores fijos; <code>values()</code> en el combo, <code>valueOf</code> al leer de la base), text blocks, varargs <code>Object...</code>, <code>setObject</code> con fechas, <code>ResolverStyle.STRICT</code>.</li>
+</ul>
+<p><strong>Palabras de la materia:</strong> «sobrescribe», «chequeadas», «polimorfismo: corre el método del objeto real». Sin nombres de patrones no dictados salvo que pregunte.</p>
+<h2 id="antes-de-las-1900">Antes de las 19:00</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />Ubicación con capacidad 1 y una entrada vendida (demo opcional)</label></li>
+<li><label><input type="checkbox" />Corregir comentarios viejos de <code>PantallaFormularioAbm</code> y <code>PantallaListadoAbm</code></label></li>
+<li><label><input type="checkbox" />Fuente grande en IntelliJ y en la app</label></li>
+<li><label><input type="checkbox" />Tres ventanas para Cmd+Tab: app, mapa, IntelliJ</label></li>
+<li><label><input type="checkbox" />Ensayar el mapa en pantalla completa, de ui a entidades</label></li>
+<li><label><input type="checkbox" />Pestañas de IntelliJ en orden: <code>PantallaFormulario</code>, <code>PantallaFormularioAbm</code>, <code>AbmService</code>, <code>DaoH2Base</code>, <code>VentaService</code></label></li>
+</ul>
+
+</main>
+<script>
+document.getElementById('mode').addEventListener('click',()=>{const r=document.documentElement,l=r.getAttribute('data-theme')==='light';if(l)r.removeAttribute('data-theme');else r.setAttribute('data-theme','light');try{localStorage.setItem('manual-theme',l?'dark':'light')}catch(e){}});
+document.querySelectorAll('li > input[type=checkbox]').forEach((c,i)=>{const k='guion-defensa-check-'+i;try{c.checked=localStorage.getItem(k)==='1'}catch(e){}c.addEventListener('change',()=>{try{localStorage.setItem(k,c.checked?'1':'0')}catch(e){}})});
+</script>
+<a href="../../../../index.html#laboratorio-i" aria-label="Volver al índice" style="position:fixed;z-index:2147483647;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(28,35,48,.88);color:#fff;font:600 15px/1 -apple-system,system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)">&#8592; Índice</a></body>
+</html>
